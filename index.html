@@ -556,6 +556,34 @@
           <span class="sub" style="font-size:0.78rem;">All full Shorts auto-schedule cleanly into free peak IST slots.</span>
         </div>
 
+        <!-- 3-Show Mix Selector (Pick any 1, any 2, or all 3 rotating 1-by-1) -->
+        <div class="glass card-pad" style="padding:14px 18px;gap:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+            <div>
+              <div class="title-md">Content Mix (Pick 1, Any 2, or All 3 One-by-One)</div>
+              <div class="sub">Select which shows rotate automatically or launch a custom batch rotating cleanly across your selection.</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn" onclick="saveShowMixOnly()">Save 24/7 Mix</button>
+              <button class="btn solid" onclick="runSelectedShowMix()">Make Selected Mix</button>
+            </div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;">
+            <label class="step-chip" id="mixPill-roblox" style="cursor:pointer;padding:8px 14px;">
+              <input type="checkbox" id="mixChk-roblox" checked onchange="onShowMixChange()" style="accent-color:#fff;" />
+              <span>Roblox (In This Town)</span>
+            </label>
+            <label class="step-chip" id="mixPill-animation" style="cursor:pointer;padding:8px 14px;">
+              <input type="checkbox" id="mixChk-animation" checked onchange="onShowMixChange()" style="accent-color:#fff;" />
+              <span>3D Animation (What If / History / Science)</span>
+            </label>
+            <label class="step-chip" id="mixPill-zack" style="cursor:pointer;padding:8px 14px;">
+              <input type="checkbox" id="mixChk-zack" checked onchange="onShowMixChange()" style="accent-color:#fff;" />
+              <span>Zack D. Films Style</span>
+            </label>
+          </div>
+        </div>
+
         <!-- Dynamic Search Idea Tray -->
         <div id="ideaTray" class="glass card-pad" style="display:none;">
           <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -657,7 +685,13 @@
             </div>
 
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <input id="newIdeaInput" class="input" style="flex:1;min-width:190px;" placeholder="e.g. How Moldy Dirty Dishes Discovered Penicillin..." onkeydown="if(event.key==='Enter') addCustomIdea()" />
+              <input id="newIdeaInput" class="input" style="flex:1;min-width:170px;" placeholder="e.g. In this town every lie adds a red brick..." onkeydown="if(event.key==='Enter') addCustomIdea()" />
+              <select id="newIdeaShow" class="input" style="width:auto;padding:10px 12px;">
+                <option value="auto">Show: Auto</option>
+                <option value="roblox">Roblox</option>
+                <option value="animation">3D Animation</option>
+                <option value="zack">Zack Style</option>
+              </select>
               <button class="btn solid" onclick="addCustomIdea()">
                 <svg class="svg-ic svg-sm"><use href="#ic-plus"/></svg>
                 <span>Add</span>
@@ -1379,8 +1413,12 @@
       const ov = cachedNiches.user_overrides || {};
       const allNiches = Object.keys(cachedNiches.niches || {});
       const enabled = (ov.enabled_niches && ov.enabled_niches.length) ? ov.enabled_niches.filter(k => allNiches.includes(k)) : (cachedNiches.rotation_order || allNiches);
-      const nextIdx = (Number(cachedHistory.last_niche_index ?? -1) + 1) % Math.max(1, enabled.length);
-      $("statNextNiche").textContent = enabled[nextIdx] || "—";
+      const validShows = ["roblox", "animation", "zack"];
+      const activeShows = (ov.enabled_styles && ov.enabled_styles.length) ? ov.enabled_styles.filter(s => validShows.includes(s)) : validShows;
+      validShows.forEach(s => { const c = $(`mixChk-${s}`); if (c) c.checked = activeShows.includes(s); });
+      syncShowMixBadges();
+      const nextShow = activeShows[(Number(cachedHistory.last_style_index ?? -1) + 1) % activeShows.length];
+      $("statNextNiche").textContent = nextShow === "roblox" ? "Roblox (In This Town)" : nextShow === "zack" ? "Zack Style" : `3D Anim (${enabled.find(k=>k!=="in_this_town"&&k!=="zack_style") || "what_if"})`;
       $("statQueued").textContent = String((ov.custom_ideas || []).length);
       $("statDefRes").textContent = (ov.default_resolution || "2k").toUpperCase();
       $("optNiche").innerHTML = '<option value="">Auto-Rotate Niches</option>' + allNiches.map(k => `<option value="${esc(k)}">${esc(cachedNiches.niches[k].label || k)}</option>`).join("");
@@ -1525,7 +1563,7 @@
       } catch (e) { showToast(`Toggle error: ${e.message}`, "bad"); }
     }
 
-    async function dispatchCloudRun({ niche = "", topic = "", resMode = "2k", count = "1", testMode = false, characterStyle = "" }) {
+    async function dispatchCloudRun({ niche = "", topic = "", resMode = "2k", count = "1", testMode = false, characterStyle = "", styleMix = "" }) {
       try {
         await ghFetch("/actions/workflows/daily-shorts.yml/dispatches", {
           method: "POST",
@@ -1539,13 +1577,53 @@
               resolution: resMode || "2k",
               count: String(count || "1"),
               test_mode: testMode ? "true" : "false",
-              character_style: characterStyle || ""
+              character_style: characterStyle || "",
+              style_mix: styleMix || ""
             }
           })
         });
         showToast(testMode ? "15s dry-run launched!" : `Cloud Short build (${count}x ${resMode.toUpperCase()}) started!`, "ok");
         setTimeout(() => syncRunsAndLogs(), 3500);
       } catch (e) { reportError("Dispatch Error", e); }
+    }
+
+    function getSelectedShowMix() {
+      return ["roblox", "animation", "zack"].filter(s => $(`mixChk-${s}`)?.checked);
+    }
+
+    function syncShowMixBadges() {
+      ["roblox", "animation", "zack"].forEach(s => {
+        const on = $(`mixChk-${s}`)?.checked;
+        const p = $(`mixPill-${s}`);
+        if (p) { p.classList.toggle("done", Boolean(on)); }
+      });
+    }
+
+    function onShowMixChange() {
+      if (!getSelectedShowMix().length) {
+        $("mixChk-roblox").checked = true;
+        showToast("Keep at least 1 show checked", "warn");
+      }
+      syncShowMixBadges();
+    }
+
+    async function saveShowMixOnly() {
+      if (!cachedNiches) return;
+      cachedNiches.user_overrides = cachedNiches.user_overrides || {};
+      cachedNiches.user_overrides.enabled_styles = getSelectedShowMix();
+      await saveNichesOverrides();
+    }
+
+    function runSelectedShowMix() {
+      const mix = getSelectedShowMix();
+      dispatchCloudRun({
+        topic: $("quickTopicInput").value.trim(),
+        resMode: $("optRes").value,
+        count: $("optCount").value,
+        testMode: $("optMode").value === "test",
+        characterStyle: $("optStyle").value,
+        styleMix: mix.join(",")
+      });
     }
 
     function triggerRunFromBar() {
@@ -1555,7 +1633,8 @@
         resMode: $("optRes").value,
         count: $("optCount").value,
         testMode: $("optMode").value === "test",
-        characterStyle: $("optStyle").value
+        characterStyle: $("optStyle").value,
+        styleMix: $("optNiche").value ? "" : getSelectedShowMix().join(",")
       });
     }
 
@@ -1622,10 +1701,15 @@
       const container = $("videoContainer");
       const all = (cachedHistory.uploaded || []).slice().reverse();
       if (activeVideoTab === "pending") {
-        const queued = (cachedNiches?.user_overrides?.custom_ideas || []).map((t, i) => ({ topic: t, kind: "Custom Queue #" + (i + 1), qIdx: i }));
+        const queued = (cachedNiches?.user_overrides?.custom_ideas || []).map((entry, i) => {
+          const t = typeof entry === "object" ? (entry.topic || "") : String(entry || "");
+          const sh = typeof entry === "object" ? (entry.show || "auto") : "auto";
+          const nk = sh === "roblox" ? "in_this_town" : sh === "zack" ? "zack_style" : "";
+          return { topic: t, niche: nk, kind: `Custom #${i + 1}${sh !== "auto" ? " · " + sh.toUpperCase() : ""}`, qIdx: i };
+        });
         const order = cachedNiches?.rotation_order || [];
         const nextN = order[(Number(cachedHistory.last_niche_index ?? -1) + 1) % Math.max(1, order.length)];
-        const bank = (cachedNiches?.niches?.[nextN]?.starter_topics || []).slice(0, 4).map(t => ({ topic: t, kind: `Auto Rotation (${nextN})`, qIdx: -1 }));
+        const bank = (cachedNiches?.niches?.[nextN]?.starter_topics || []).slice(0, 4).map(t => ({ topic: t, niche: nextN, kind: `Auto Rotation (${nextN})`, qIdx: -1 }));
         const combined = [...queued, ...bank];
         $("videoTabCount").textContent = `${combined.length} upcoming`;
         container.innerHTML = combined.map(it => `
@@ -1633,7 +1717,7 @@
             <span class="badge info">${esc(it.kind)}</span>
             <div class="title-md">${esc(it.topic)}</div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
-              <button class="btn solid" style="padding:6px 12px;font-size:0.75rem;" onclick="dispatchCloudRun({topic:'${esc(it.topic).replace(/'/g,"\\'")}',resMode:$('optRes').value})">Make Now</button>
+              <button class="btn solid" style="padding:6px 12px;font-size:0.75rem;" onclick="dispatchCloudRun({niche:'${esc(it.niche)}',topic:'${esc(it.topic).replace(/'/g,"\\'")}',resMode:$('optRes').value})">Make Now</button>
               ${it.qIdx >= 0 ? `<button class="btn" style="padding:6px 10px;font-size:0.75rem;" onclick="editCustomIdea(${it.qIdx})">Edit</button><button class="btn danger" style="padding:6px 10px;font-size:0.75rem;" onclick="removeCustomIdea(${it.qIdx})">Delete</button>` : ""}
             </div>
           </div>
@@ -1712,18 +1796,26 @@
       const ov = cachedNiches?.user_overrides || {};
       const ideas = ov.custom_ideas || [];
       $("custIdeaCount").textContent = String(ideas.length);
-      $("customIdeaList").innerHTML = ideas.map((t, i) => `
+      $("customIdeaList").innerHTML = ideas.map((entry, i) => {
+        const t = typeof entry === "object" ? (entry.topic || "") : String(entry || "");
+        const sh = typeof entry === "object" ? (entry.show || "auto") : "auto";
+        const nk = sh === "roblox" ? "in_this_town" : sh === "zack" ? "zack_style" : "";
+        return `
         <div class="queue-item">
-          <span style="font-size:0.84rem;flex:1;min-width:0;word-break:break-word;">${i + 1}. ${esc(t)}</span>
+          <div style="flex:1;min-width:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span style="font-size:0.84rem;word-break:break-word;">${i + 1}. ${esc(t)}</span>
+            ${sh !== "auto" ? `<span class="badge info" style="padding:2px 8px;font-size:0.68rem;">${esc(sh.toUpperCase())}</span>` : ""}
+          </div>
           <div style="display:flex;gap:5px;flex-shrink:0;">
             <button class="btn icon-only" style="width:28px;height:28px;" onclick="moveCustomIdea(${i},-1)" title="Move Up"><svg class="svg-ic svg-sm"><use href="#ic-up"/></svg></button>
             <button class="btn icon-only" style="width:28px;height:28px;" onclick="moveCustomIdea(${i},1)" title="Move Down"><svg class="svg-ic svg-sm"><use href="#ic-down"/></svg></button>
             <button class="btn icon-only" style="width:28px;height:28px;" onclick="editCustomIdea(${i})" title="Edit"><svg class="svg-ic svg-sm"><use href="#ic-edit"/></svg></button>
-            <button class="btn icon-only" style="width:28px;height:28px;" onclick="dispatchCloudRun({topic:'${esc(t).replace(/'/g,"\\'")}',resMode:$('custDefRes').value})" title="Make Now"><svg class="svg-ic svg-sm"><use href="#ic-play"/></svg></button>
+            <button class="btn icon-only" style="width:28px;height:28px;" onclick="dispatchCloudRun({niche:'${esc(nk)}',topic:'${esc(t).replace(/'/g,"\\'")}',resMode:$('custDefRes').value})" title="Make Now"><svg class="svg-ic svg-sm"><use href="#ic-play"/></svg></button>
             <button class="btn icon-only danger" style="width:28px;height:28px;" onclick="removeCustomIdea(${i})" title="Delete"><svg class="svg-ic svg-sm"><use href="#ic-trash"/></svg></button>
           </div>
         </div>
-      `).join("") || '<div class="sub">No custom ideas queued right now.</div>';
+      `;
+      }).join("") || '<div class="sub">No custom ideas queued right now.</div>';
 
       const kws = ov.custom_keywords || [];
       $("kwChips").innerHTML = kws.map((k, i) => `<span class="tag-chip">${esc(k)}<button onclick="removeChip('custom_keywords',${i})"><svg class="svg-ic svg-sm" style="width:12px;height:12px;"><use href="#ic-x"/></svg></button></span>`).join("") || '<span class="sub">No custom keywords yet.</span>';
@@ -1739,10 +1831,11 @@
 
     async function addCustomIdea() {
       const val = $("newIdeaInput").value.trim();
+      const show = $("newIdeaShow")?.value || "auto";
       if (!val || !cachedNiches) return;
       cachedNiches.user_overrides = cachedNiches.user_overrides || {};
       cachedNiches.user_overrides.custom_ideas = cachedNiches.user_overrides.custom_ideas || [];
-      cachedNiches.user_overrides.custom_ideas.push(val);
+      cachedNiches.user_overrides.custom_ideas.push(show === "auto" ? val : { topic: val, show });
       $("newIdeaInput").value = "";
       await maybeAutoSaveQueue();
     }
@@ -1764,9 +1857,11 @@
     async function editCustomIdea(i) {
       const list = cachedNiches?.user_overrides?.custom_ideas;
       if (!list) return;
-      const updated = prompt("Edit queued idea:", list[i]);
+      const cur = list[i];
+      const curText = typeof cur === "object" ? (cur.topic || "") : String(cur || "");
+      const updated = prompt("Edit queued idea:", curText);
       if (updated !== null && updated.trim()) {
-        list[i] = updated.trim();
+        list[i] = typeof cur === "object" ? { ...cur, topic: updated.trim() } : updated.trim();
         await maybeAutoSaveQueue();
       }
     }
@@ -1907,6 +2002,7 @@
       try {
         const latest = await readRepoFileMeta("niches.json");
         const ov = cachedNiches.user_overrides = cachedNiches.user_overrides || {};
+        ov.enabled_styles = getSelectedShowMix();
         ov.default_resolution = $("custDefRes").value;
         ov.default_privacy = $("custDefPriv").value;
         ov.voice_override = $("custVoiceOv").value;
