@@ -1280,6 +1280,7 @@
 
     // ---------- GitHub REST API (zero custom CORS-forbidden headers) ----------
     let cachedHistory = { uploaded: [], last_niche_index: -1 };
+    let cachedPendingUploads = [];
     let cachedNiches = null;
     let cachedNichesSha = "";
     let cachedWorkflowState = "unknown";
@@ -1401,6 +1402,7 @@
     async function syncHistory() {
       const { text } = await readRepoFileMeta("state/history.json");
       cachedHistory = JSON.parse(text);
+      try { cachedPendingUploads = JSON.parse((await readRepoFileMeta("state/pending_yt_uploads.json")).text); } catch (_) { cachedPendingUploads = []; }
       const list = cachedHistory.uploaded || [];
       $("statTotal").textContent = String(list.length);
       renderVideosTab();
@@ -1701,6 +1703,9 @@
       const container = $("videoContainer");
       const all = (cachedHistory.uploaded || []).slice().reverse();
       if (activeVideoTab === "pending") {
+        const driveReady = (Array.isArray(cachedPendingUploads) ? cachedPendingUploads : []).map(p => ({
+          topic: p.title || p.topic, niche: p.niche || "", kind: "Rendered · Saved in Drive (Auto-Uploads Next)", qIdx: -1, driveUrl: p.drive_url || ""
+        }));
         const queued = (cachedNiches?.user_overrides?.custom_ideas || []).map((entry, i) => {
           const t = typeof entry === "object" ? (entry.topic || "") : String(entry || "");
           const sh = typeof entry === "object" ? (entry.show || "auto") : "auto";
@@ -1710,14 +1715,14 @@
         const order = cachedNiches?.rotation_order || [];
         const nextN = order[(Number(cachedHistory.last_niche_index ?? -1) + 1) % Math.max(1, order.length)];
         const bank = (cachedNiches?.niches?.[nextN]?.starter_topics || []).slice(0, 4).map(t => ({ topic: t, niche: nextN, kind: `Auto Rotation (${nextN})`, qIdx: -1 }));
-        const combined = [...queued, ...bank];
+        const combined = [...driveReady, ...queued, ...bank];
         $("videoTabCount").textContent = `${combined.length} upcoming`;
         container.innerHTML = combined.map(it => `
           <div class="glass vid-card" style="cursor:default;">
-            <span class="badge info">${esc(it.kind)}</span>
+            <span class="badge ${it.driveUrl ? "ok" : "info"}">${esc(it.kind)}</span>
             <div class="title-md">${esc(it.topic)}</div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
-              <button class="btn solid" style="padding:6px 12px;font-size:0.75rem;" onclick="dispatchCloudRun({niche:'${esc(it.niche)}',topic:'${esc(it.topic).replace(/'/g,"\\'")}',resMode:$('optRes').value})">Make Now</button>
+              ${it.driveUrl ? `<a class="btn ok" style="padding:6px 12px;font-size:0.75rem;" href="${esc(it.driveUrl)}" target="_blank" rel="noopener">Open in Drive</a>` : `<button class="btn solid" style="padding:6px 12px;font-size:0.75rem;" onclick="dispatchCloudRun({niche:'${esc(it.niche)}',topic:'${esc(it.topic).replace(/'/g,"\\'")}',resMode:$('optRes').value})">Make Now</button>`}
               ${it.qIdx >= 0 ? `<button class="btn" style="padding:6px 10px;font-size:0.75rem;" onclick="editCustomIdea(${it.qIdx})">Edit</button><button class="btn danger" style="padding:6px 10px;font-size:0.75rem;" onclick="removeCustomIdea(${it.qIdx})">Delete</button>` : ""}
             </div>
           </div>
