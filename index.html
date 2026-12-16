@@ -3,31 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CurioForge Studio — Obsidian Liquid Glass Control Center</title>
+  <title>YT Autopilot — Apple Liquid Glass Control Center</title>
   <script src="https://cdn.jsdelivr.net/npm/tweetnacl@1.0.3/nacl-fast.min.js"></script>
   <style>
     :root {
-      --bg-obsidian: #020308;
-      --ink: #f7f9ff;
-      --ink-soft: rgba(235, 243, 255, 0.76);
-      --ink-mute: rgba(188, 206, 238, 0.56);
-      --glass-top: rgba(255, 255, 255, 0.13);
-      --glass-mid: rgba(255, 255, 255, 0.055);
-      --glass-bot: rgba(255, 255, 255, 0.025);
-      --glass-recessed: rgba(4, 7, 16, 0.72);
-      --rim-hi: rgba(255, 255, 255, 0.44);
-      --rim-mid: rgba(255, 255, 255, 0.15);
-      --rim-lo: rgba(255, 255, 255, 0.06);
-      /* Gemini palette */
-      --g-blue: #4285f4;
-      --g-cyan: #24c1e0;
-      --g-violet: #7b61ff;
-      --g-mint: #34d399;
-      --g-amber: #fbbf24;
-      --g-rose: #fb7185;
+      --bg: #07080b;
+      --glass-fill: linear-gradient(155deg, rgba(255,255,255,0.095) 0%, rgba(255,255,255,0.032) 45%, rgba(255,255,255,0.075) 100%);
+      --glass-recessed: rgba(10, 11, 16, 0.72);
+      --ink: #f5f7fc;
+      --ink-soft: rgba(240, 244, 255, 0.76);
+      --ink-mute: rgba(208, 216, 234, 0.52);
+      --ok: #34d399;
+      --blue: #60a5fa;
+      --amber: #fbbf24;
+      --rose: #fb7185;
       --spring: cubic-bezier(0.22, 1, 0.36, 1);
-      --mx: 50%;
-      --my: 20%;
     }
 
     *, *::before, *::after { box-sizing: border-box; }
@@ -36,799 +26,568 @@
       margin: 0;
       min-height: 100vh;
       color: var(--ink);
-      background: var(--bg-obsidian);
+      background:
+        radial-gradient(900px 520px at 14% 8%, rgba(255, 255, 255, 0.045), transparent 60%),
+        radial-gradient(760px 540px at 88% 82%, rgba(96, 165, 250, 0.06), transparent 60%),
+        linear-gradient(180deg, #06070a 0%, #0b0d12 50%, #060709 100%);
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
       -webkit-font-smoothing: antialiased;
-      overflow-x: hidden;
-      padding: 18px 16px 90px;
+      padding: 20px 16px 80px;
     }
 
-    #geminiAurora {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: -2;
-      pointer-events: none;
-    }
-    .obsidian-vignette {
-      position: fixed;
-      inset: 0;
-      z-index: -1;
-      pointer-events: none;
-      background:
-        radial-gradient(1100px 580px at 50% -12%, rgba(66, 133, 244, 0.14), transparent 64%),
-        radial-gradient(circle at 50% 50%, transparent 45%, rgba(1, 2, 6, 0.84) 100%);
-    }
+    .shell { max-width: 1120px; margin: 0 auto; display: grid; gap: 16px; }
 
-    .shell { max-width: 1280px; margin: 0 auto; display: grid; gap: 18px; }
-
-    /* Apple iOS Liquid Glass Card */
+    /* Signature Apple Liquid Glass Surface: smoked translucent center + razor diagonal specular corner rim */
     .lg {
       position: relative;
-      border-radius: 28px;
-      padding: 22px;
-      background: linear-gradient(155deg, var(--glass-top) 0%, var(--glass-mid) 44%, var(--glass-bot) 100%);
-      backdrop-filter: blur(46px) saturate(220%) brightness(1.05);
-      -webkit-backdrop-filter: blur(46px) saturate(220%) brightness(1.05);
-      border: 1px solid var(--rim-mid);
+      border-radius: 30px;
+      background: var(--glass-fill);
+      backdrop-filter: blur(42px) saturate(165%) brightness(1.06);
+      -webkit-backdrop-filter: blur(42px) saturate(165%) brightness(1.06);
       box-shadow:
-        inset 0 1.5px 0 var(--rim-hi),
-        inset 1px 0 0 rgba(255,255,255,0.16),
-        inset 0 -1px 0 var(--rim-lo),
-        0 28px 66px rgba(0,0,0,0.68),
-        0 4px 16px rgba(0,0,0,0.42);
+        inset 0 1px 1px rgba(255,255,255,0.22),
+        inset 0 -1px 1px rgba(255,255,255,0.12),
+        0 26px 64px rgba(0, 0, 0, 0.68);
+      padding: 20px;
       overflow: hidden;
-      transition: transform 0.36s var(--spring), border-color 0.28s ease, box-shadow 0.36s var(--spring);
+      transition: transform 0.28s var(--spring), box-shadow 0.28s var(--spring);
     }
-    .lg::before {
+    /* Dual-corner optical rim glint matching the uploaded reference image */
+    .lg::after {
       content: "";
       position: absolute;
       inset: 0;
       border-radius: inherit;
+      padding: 1.35px;
+      background: linear-gradient(
+        138deg,
+        rgba(255,255,255,0.68) 0%,
+        rgba(255,255,255,0.14) 22%,
+        rgba(255,255,255,0.03) 50%,
+        rgba(255,255,255,0.12) 78%,
+        rgba(255,255,255,0.62) 100%
+      );
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
       pointer-events: none;
-      background: radial-gradient(480px circle at var(--mx) var(--my), rgba(255,255,255,0.12), rgba(66,133,244,0.05) 40%, transparent 72%);
-      opacity: 0;
-      transition: opacity 0.32s ease;
     }
-    .lg:hover::before { opacity: 1; }
-    .lg:hover {
-      border-color: rgba(255,255,255,0.28);
-      box-shadow:
-        inset 0 1.5px 0 rgba(255,255,255,0.56),
-        inset 0 -1px 0 rgba(255,255,255,0.11),
-        0 34px 76px rgba(0,0,0,0.75),
-        0 0 42px rgba(66,133,244,0.1);
-    }
+
+    .pill-lg { border-radius: 999px; }
 
     /* Dynamic Island Toast */
     .island {
-      position: fixed;
-      top: 14px;
-      left: 50%;
-      transform: translateX(-50%) translateY(-140%);
-      z-index: 120;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 11px 18px;
-      border-radius: 999px;
-      background: rgba(6, 9, 20, 0.84);
-      backdrop-filter: blur(32px) saturate(210%);
-      -webkit-backdrop-filter: blur(32px) saturate(210%);
-      border: 1px solid rgba(255,255,255,0.26);
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.36), 0 18px 46px rgba(0,0,0,0.76);
-      font-size: 0.84rem;
-      font-weight: 560;
-      color: var(--ink);
-      pointer-events: none;
-      transition: transform 0.42s var(--spring), opacity 0.25s ease;
-      opacity: 0;
-      max-width: min(92vw, 620px);
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%) translateY(-140%);
+      z-index: 120; display: flex; align-items: center; gap: 10px; padding: 10px 18px; border-radius: 999px;
+      background: rgba(14, 16, 22, 0.88); backdrop-filter: blur(28px);
+      border: 1px solid rgba(255,255,255,0.28);
+      box-shadow: 0 16px 42px rgba(0,0,0,0.75);
+      font-size: 0.84rem; font-weight: 580; opacity: 0; pointer-events: none;
+      transition: transform 0.4s var(--spring), opacity 0.25s;
     }
     .island.show { transform: translateX(-50%) translateY(0); opacity: 1; }
-    .island-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--g-mint); box-shadow: 0 0 12px var(--g-mint); flex-shrink: 0; }
-    .island-dot.warn { background: var(--g-amber); box-shadow: 0 0 12px var(--g-amber); }
-    .island-dot.bad { background: var(--g-rose); box-shadow: 0 0 12px var(--g-rose); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 10px var(--ok); flex-shrink: 0; }
+    .dot.warn { background: var(--amber); box-shadow: 0 0 10px var(--amber); }
+    .dot.bad { background: var(--rose); box-shadow: 0 0 10px var(--rose); }
 
-    /* Top Header & Sticky Pill Dock */
-    .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
-    .brand { display: flex; align-items: center; gap: 15px; }
-    .gem-orb {
-      width: 52px; height: 52px; border-radius: 17px;
-      background: linear-gradient(145deg, var(--g-cyan), var(--g-blue) 52%, var(--g-violet));
-      box-shadow: inset 0 2px 2px rgba(255,255,255,0.6), 0 12px 30px rgba(66,133,244,0.38);
-      display: grid; place-items: center; font-weight: 800; font-size: 1.05rem; letter-spacing: -0.02em;
+    /* Apple Control Center Top Bento Row (exact geometry from uploaded image) */
+    .top-bento {
+      display: grid;
+      grid-template-columns: 96px 1fr 96px;
+      gap: 16px;
+      align-items: stretch;
     }
-    h1 { margin: 0; font-size: 1.42rem; font-weight: 710; letter-spacing: -0.025em; }
-    .sub { margin: 3px 0 0; font-size: 0.86rem; color: var(--ink-soft); }
-
-    .caps { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .cap {
-      display: inline-flex; align-items: center; gap: 7px;
-      padding: 7px 13px; border-radius: 999px; font-size: 0.77rem; font-weight: 560;
-      background: rgba(255,255,255,0.075);
-      border: 1px solid rgba(255,255,255,0.18);
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.24);
-    }
-    .pulse {
-      width: 8px; height: 8px; border-radius: 50%; background: var(--g-mint);
-      box-shadow: 0 0 12px var(--g-mint);
-      animation: pulse 2.2s infinite ease-in-out;
-    }
-    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.45;transform:scale(0.84)} }
-
-    .dock-wrap { position: sticky; top: 10px; z-index: 50; display: flex; justify-content: center; pointer-events: none; }
-    .dock {
-      pointer-events: auto;
-      display: flex; flex-wrap: wrap; justify-content: center; gap: 4px;
-      padding: 5px; border-radius: 999px;
-      background: rgba(6, 10, 22, 0.72);
-      backdrop-filter: blur(36px) saturate(220%);
-      -webkit-backdrop-filter: blur(36px) saturate(220%);
-      border: 1px solid rgba(255,255,255,0.22);
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.34), 0 18px 46px rgba(0,0,0,0.68);
-    }
-    .dock-btn {
-      border: 0; background: transparent; color: var(--ink-soft);
-      padding: 9px 16px; border-radius: 999px; font-size: 0.82rem; font-weight: 610; cursor: pointer;
-      transition: color 0.18s, background 0.24s var(--spring), box-shadow 0.24s var(--spring);
-    }
-    .dock-btn:hover { color: #fff; background: rgba(255,255,255,0.08); }
-    .dock-btn.active {
-      color: #fff;
-      background: linear-gradient(145deg, rgba(66,133,244,0.38), rgba(123,97,255,0.26));
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.48), 0 4px 16px rgba(66,133,244,0.25);
+    @media (max-width: 780px) {
+      .top-bento { grid-template-columns: 1fr; }
+      .left-icons { flex-direction: row !important; }
+      .vert-meter { height: 90px !important; flex-direction: row !important; }
+      .meter-bars { flex-direction: row !important; width: 100%; height: auto !important; }
+      .m-seg { height: 22px !important; width: auto !important; flex: 1; }
     }
 
-    /* Bento KPIs */
-    .bento-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(225px, 1fr)); gap: 15px; }
-    .kpi { padding: 17px 20px; border-radius: 24px; }
-    .kpi-lbl { font-size: 0.72rem; font-weight: 650; text-transform: uppercase; letter-spacing: 0.065em; color: var(--ink-mute); }
-    .kpi-val { margin-top: 6px; font-size: 1.54rem; font-weight: 720; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-    .kpi-sub { margin-top: 4px; font-size: 0.78rem; color: var(--ink-soft); }
-
-    .pane { display: none; gap: 18px; animation: fadeIn 0.32s var(--spring); }
-    .pane.active { display: grid; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px) scale(0.992); } to { opacity: 1; transform: translateY(0) scale(1); } }
-
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 18px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(275px, 1fr)); gap: 15px; }
-    .head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
-    .title { margin: 0; font-size: 1.07rem; font-weight: 670; letter-spacing: -0.015em; }
-
-    /* Controls */
-    .field { display: grid; gap: 6px; }
-    .field-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    label { font-size: 0.76rem; font-weight: 620; color: var(--ink-soft); letter-spacing: 0.02em; }
-    .chip {
-      font-size: 0.71rem; font-weight: 650; padding: 3px 9px; border-radius: 999px;
-      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color: var(--ink-soft);
-      cursor: pointer; user-select: none;
+    .left-icons { display: flex; flex-direction: column; gap: 16px; }
+    .icon-tile {
+      flex: 1; min-height: 92px; padding: 0; border-radius: 26px; cursor: pointer;
+      display: grid; place-items: center; border: 0; color: var(--ink);
     }
-    .chip:hover { background: rgba(255,255,255,0.16); color: #fff; }
-    .chip.on { background: rgba(66,133,244,0.28); border-color: rgba(125,211,252,0.55); color: #fff; }
+    .icon-tile:hover { transform: translateY(-2px); }
+    .icon-tile:active { transform: scale(0.96); }
+    .icon-tile svg { width: 32px; height: 32px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; opacity: 0.92; }
 
-    input, textarea, select {
-      width: 100%;
-      background: var(--glass-recessed);
-      border: 1px solid rgba(255,255,255,0.14);
-      box-shadow: inset 0 2px 6px rgba(0,0,0,0.52), inset 0 -1px 0 rgba(255,255,255,0.05);
-      border-radius: 16px; color: var(--ink); padding: 11px 14px; font-size: 0.85rem;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; outline: none;
-      transition: border-color 0.2s, box-shadow 0.2s;
+    /* Center Live Build Monitor Card */
+    .hero-monitor { display: grid; gap: 12px; align-content: space-between; min-height: 200px; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .title-lg { margin: 0; font-size: 1.24rem; font-weight: 680; letter-spacing: -0.02em; }
+    .sub { font-size: 0.83rem; color: var(--ink-soft); }
+
+    .prog-track {
+      height: 10px; border-radius: 999px; background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.12); overflow: hidden;
     }
-    textarea { min-height: 78px; resize: vertical; line-height: 1.46; }
-    textarea.masked { -webkit-text-security: disc; text-security: disc; }
-    input:focus, textarea:focus, select:focus {
-      border-color: rgba(36, 193, 224, 0.75);
-      box-shadow: inset 0 2px 6px rgba(0,0,0,0.5), 0 0 0 3.5px rgba(66,133,244,0.22);
+    .prog-fill {
+      height: 100%; width: 0%; border-radius: 999px;
+      background: linear-gradient(90deg, rgba(255,255,255,0.75), var(--blue), var(--ok));
+      transition: width 0.55s var(--spring);
     }
 
-    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    .step-strip { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; }
+    @media (max-width: 680px) { .step-strip { grid-template-columns: repeat(3, 1fr); } }
+    .st-pill {
+      padding: 8px 9px; border-radius: 14px; text-align: center;
+      background: rgba(255,255,255,0.045); border: 1px solid rgba(255,255,255,0.1);
+      font-size: 0.72rem; font-weight: 600; color: var(--ink-mute);
+    }
+    .st-pill.done { background: rgba(52,211,153,0.14); border-color: rgba(52,211,153,0.4); color: #a7f3d0; }
+    .st-pill.run { background: rgba(96,165,250,0.2); border-color: rgba(147,197,253,0.65); color: #fff; }
+    .st-pill.fail { background: rgba(251,113,133,0.16); border-color: rgba(251,113,133,0.5); color: #fecdd3; }
+
+    /* Right Vertical Segmented Pill Meter (matching uploaded image right pill) */
+    .vert-meter {
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+      padding: 16px 14px; border-radius: 999px; gap: 10px;
+    }
+    .vert-meter svg { width: 22px; height: 22px; stroke: var(--ink); fill: none; stroke-width: 2; opacity: 0.9; }
+    .meter-bars { display: flex; flex-direction: column-reverse; gap: 6px; width: 100%; flex: 1; justify-content: center; }
+    .m-seg {
+      height: 8px; width: 100%; border-radius: 999px;
+      background: rgba(255,255,255,0.14);
+      transition: background 0.3s, box-shadow 0.3s;
+    }
+    .m-seg.lit { background: rgba(248, 250, 255, 0.9); box-shadow: 0 0 10px rgba(255,255,255,0.35); }
+    .meter-pct { font-size: 0.72rem; font-weight: 700; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+
+    /* Middle Search & Launch Glass Pill (matching uploaded image middle bar) */
+    .search-pill {
+      display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 20px; border-radius: 999px;
+    }
+    .search-pill svg { width: 21px; height: 21px; stroke: var(--ink-soft); fill: none; stroke-width: 2; flex-shrink: 0; }
+    .search-pill input {
+      flex: 1; min-width: 0; border: 0; background: transparent; color: var(--ink);
+      font-size: 1rem; outline: none; font-family: inherit;
+    }
+    .search-pill input::placeholder { color: var(--ink-soft); opacity: 0.72; }
+
+    /* Bottom Control Bento Row (exact 3-part geometry from uploaded image) */
+    .bot-bento {
+      display: grid;
+      grid-template-columns: 1.15fr 92px 1fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+    @media (max-width: 900px) { .bot-bento { grid-template-columns: 1fr; } }
+
+    .tall-status {
+      border-radius: 999px; padding: 20px 10px;
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center;
+      gap: 12px;
+    }
+    .tall-num { font-size: 1.55rem; font-weight: 760; letter-spacing: -0.03em; }
+    .tall-lbl { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-mute); font-weight: 700; }
+
+    /* 2x3 Oval Liquid Glass Capsule Grid (exact match to bottom-right 6 ovals in image) */
+    .oval-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      align-content: stretch;
+    }
+    .oval-btn {
+      border-radius: 999px; padding: 16px 14px; border: 0; cursor: pointer;
+      color: var(--ink); font-size: 0.84rem; font-weight: 630;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      text-align: center;
+    }
+    .oval-btn:hover { transform: translateY(-2px); }
+    .oval-btn:active { transform: scale(0.97); }
+    .oval-btn.active { box-shadow: inset 0 0 0 1.5px rgba(96,165,250,0.85), 0 0 24px rgba(96,165,250,0.22); }
+
+    /* Buttons, Inputs, Badges, Previews */
     .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      border-radius: 16px; padding: 11px 18px; font-size: 0.85rem; font-weight: 640;
-      color: #fff; cursor: pointer;
-      border: 1px solid rgba(255,255,255,0.22);
-      background: linear-gradient(155deg, rgba(255,255,255,0.15), rgba(255,255,255,0.055));
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.34), 0 8px 20px rgba(0,0,0,0.32);
-      transition: transform 0.2s var(--spring), filter 0.2s;
+      border-radius: 999px; padding: 9px 16px; font-size: 0.81rem; font-weight: 640;
+      color: var(--ink); border: 1px solid rgba(255,255,255,0.24);
+      background: rgba(255,255,255,0.1); cursor: pointer;
+      transition: transform 0.16s var(--spring), background 0.16s;
     }
-    .btn:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.12); }
-    .btn:active:not(:disabled) { transform: scale(0.975); }
-    .btn:disabled { opacity: 0.48; cursor: not-allowed; }
-    .btn-gemini {
-      background: linear-gradient(135deg, #2563eb, #24c1e0 55%, #7b61ff);
-      border-color: rgba(186,230,253,0.62);
-      box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.5), 0 10px 30px rgba(66,133,244,0.36);
-    }
-    .btn-mint {
-      background: linear-gradient(135deg, #059669, #0891b2);
-      border-color: rgba(167,243,208,0.52);
-    }
+    .btn:hover:not(:disabled) { transform: translateY(-1px); background: rgba(255,255,255,0.18); }
+    .btn.solid { background: linear-gradient(135deg, #f3f6ff, #cbd5e1); color: #090b10; border-color: #fff; }
+    .btn.blue { background: rgba(59,130,246,0.34); border-color: rgba(147,197,253,0.62); }
+    .btn.ok { background: rgba(16,185,129,0.28); border-color: rgba(110,231,183,0.55); }
 
     .badge {
-      display: inline-flex; align-items: center; gap: 5px;
-      padding: 4px 10px; border-radius: 999px; font-size: 0.71rem; font-weight: 700;
-      letter-spacing: 0.04em; text-transform: uppercase;
+      display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px;
+      font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
     }
-    .b-ok { background: rgba(52,211,153,0.16); color: #6ee7b7; border: 1px solid rgba(52,211,153,0.42); }
-    .b-warn { background: rgba(251,191,36,0.15); color: #fde68a; border: 1px solid rgba(251,191,36,0.4); }
-    .b-bad { background: rgba(251,113,133,0.16); color: #fda4af; border: 1px solid rgba(251,113,133,0.4); }
-    .b-info { background: rgba(66,133,244,0.18); color: #bfdbfe; border: 1px solid rgba(66,133,244,0.45); }
+    .b-ok { background: rgba(52,211,153,0.16); color: #6ee7b7; border: 1px solid rgba(52,211,153,0.4); }
+    .b-info { background: rgba(96,165,250,0.18); color: #bfdbfe; border: 1px solid rgba(96,165,250,0.42); }
+    .b-warn { background: rgba(251,191,36,0.15); color: #fde68a; border: 1px solid rgba(251,191,36,0.38); }
 
-    .console {
-      margin-top: 14px; padding: 13px 16px; border-radius: 18px;
-      background: rgba(2, 4, 12, 0.78); border: 1px solid rgba(255,255,255,0.1);
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.79rem; line-height: 1.54; color: var(--ink-soft);
-      white-space: pre-wrap; max-height: 230px; overflow: auto;
+    .field { display: grid; gap: 6px; }
+    label { font-size: 0.75rem; font-weight: 620; color: var(--ink-soft); }
+    .inp, textarea.inp, select.inp {
+      width: 100%; background: var(--glass-recessed); border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 16px; color: var(--ink); padding: 10px 13px; font-size: 0.84rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; outline: none;
     }
+    textarea.inp { min-height: 72px; resize: vertical; }
+    textarea.masked { -webkit-text-security: disc; text-security: disc; }
 
-    /* Live Pipeline & ER Flow Cards */
-    .pipeline-rail {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
-      gap: 10px;
-      margin-top: 10px;
-    }
-    .stage-node {
-      padding: 12px 13px; border-radius: 18px;
-      background: rgba(255,255,255,0.045); border: 1px solid rgba(255,255,255,0.12);
-      display: grid; gap: 4px; transition: border-color 0.25s, background 0.25s;
-    }
-    .stage-node.done { background: rgba(52,211,153,0.1); border-color: rgba(52,211,153,0.42); }
-    .stage-node.running { background: rgba(66,133,244,0.18); border-color: rgba(36,193,224,0.7); box-shadow: 0 0 24px rgba(36,193,224,0.2); }
-    .stage-node.fail { background: rgba(251,113,133,0.14); border-color: rgba(251,113,133,0.48); }
-    .stage-step { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-mute); font-weight: 700; }
-    .stage-name { font-size: 0.84rem; font-weight: 650; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
 
-    /* Idea Cards + Video Cards */
-    .idea-card, .vid-card {
-      padding: 16px; border-radius: 20px;
-      background: rgba(255,255,255,0.045); border: 1px solid rgba(255,255,255,0.13);
-      display: grid; gap: 10px; align-content: space-between;
-      transition: transform 0.24s var(--spring), border-color 0.24s;
+    .spec-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+    .spec-box { padding: 9px 11px; border-radius: 15px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); }
+    .spec-k { font-size: 0.68rem; text-transform: uppercase; color: var(--ink-mute); font-weight: 700; }
+    .spec-v { margin-top: 3px; font-size: 0.85rem; font-weight: 680; font-variant-numeric: tabular-nums; }
+
+    .media-row { display: grid; grid-template-columns: 110px 1fr; gap: 12px; align-items: start; }
+    @media (max-width: 560px) { .media-row { grid-template-columns: 1fr; } }
+    .thumb-img, .sheet-img {
+      width: 100%; border-radius: 14px; border: 1px solid rgba(255,255,255,0.18); background: #0c0e14; cursor: zoom-in; display: block;
     }
-    .idea-card:hover, .vid-card:hover { transform: translateY(-2px); border-color: rgba(125,211,252,0.45); }
-    .vid-desc { font-size: 0.82rem; color: var(--ink-soft); line-height: 1.48; white-space: pre-wrap; }
-    .tag-cloud { display: flex; flex-wrap: wrap; gap: 6px; }
-    .kw-pill {
-      font-size: 0.72rem; padding: 3px 9px; border-radius: 999px;
-      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: var(--ink-soft);
+    .sheet-img { max-height: 195px; object-fit: cover; object-position: top; }
+
+    .kw-row { display: flex; flex-wrap: wrap; gap: 5px; }
+    .kw { font-size: 0.71rem; padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: var(--ink-soft); }
+
+    .drawer { display: none; }
+    .drawer.open { display: grid; gap: 14px; animation: pop 0.28s var(--spring); }
+    @keyframes pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .log-pre {
+      background: rgba(5,6,10,0.84); border: 1px solid rgba(255,255,255,0.1); border-radius: 16px;
+      padding: 14px; max-height: 320px; overflow: auto; font-family: ui-monospace, monospace;
+      font-size: 0.77rem; line-height: 1.5; color: #dbe6fc; white-space: pre-wrap;
     }
 
-    /* ER Diagram Boxes */
-    .er-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
-    .er-box {
-      padding: 15px; border-radius: 20px;
-      background: rgba(4, 7, 17, 0.65); border: 1px solid rgba(255,255,255,0.14);
-      display: grid; gap: 6px;
+    /* Fullscreen Lightbox for Contact Sheet */
+    .lightbox {
+      position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,0.88); backdrop-filter: blur(18px);
+      display: none; place-items: center; padding: 20px; cursor: zoom-out;
     }
-    .er-head { font-size: 0.86rem; font-weight: 700; color: var(--g-cyan); display: flex; justify-content: space-between; }
-    .er-row { font-size: 0.77rem; color: var(--ink-soft); font-family: ui-monospace, monospace; border-top: 1px dashed rgba(255,255,255,0.1); padding-top: 5px; }
-
-    .table-wrap { overflow-x: auto; margin-top: 14px; border-radius: 18px; border: 1px solid rgba(255,255,255,0.09); background: rgba(3,5,14,0.45); }
-    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
-    th, td { text-align: left; padding: 11px 13px; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: middle; }
-    th { font-size: 0.71rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-mute); background: rgba(255,255,255,0.03); }
-
-    .lat-wrap { display: flex; align-items: center; gap: 8px; min-width: 110px; }
-    .lat-track { flex: 1; height: 6px; border-radius: 99px; background: rgba(255,255,255,0.1); overflow: hidden; }
-    .lat-bar { height: 100%; border-radius: 99px; }
-
-    .log-scroll {
-      background: rgba(2, 4, 12, 0.82); border: 1px solid rgba(255,255,255,0.1);
-      border-radius: 18px; padding: 15px; max-height: 440px; overflow: auto;
-      font-family: ui-monospace, monospace; font-size: 0.78rem; line-height: 1.56; color: #dbe8ff; white-space: pre-wrap;
-    }
-    .note { font-size: 0.8rem; color: var(--ink-mute); line-height: 1.5; margin: 8px 0 0; }
-    a { color: var(--g-cyan); text-decoration: none; }
+    .lightbox.open { display: grid; }
+    .lightbox img { max-width: 96vw; max-height: 92vh; border-radius: 18px; border: 1px solid rgba(255,255,255,0.28); }
+    a { color: var(--blue); text-decoration: none; }
     a:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
-  <canvas id="geminiAurora"></canvas>
-  <div class="obsidian-vignette"></div>
-
-  <div class="island" id="toast"><span class="island-dot" id="toastDot"></span><span id="toastMsg">Ready</span></div>
+  <div class="island" id="toast"><span class="dot" id="toastDot"></span><span id="toastMsg">Ready</span></div>
+  <div class="lightbox" id="lightbox" onclick="this.classList.remove('open')"><img id="lightboxImg" alt="Video Contact Sheet" /></div>
 
   <div class="shell">
-    <!-- Top Header -->
-    <header class="lg">
-      <div class="topbar">
-        <div class="brand">
-          <div class="gem-orb">CF</div>
+    <!-- TOP BENTO ROW (matches uploaded image top geometry) -->
+    <section class="top-bento">
+      <!-- Left 2 Icon Tiles -->
+      <div class="left-icons">
+        <button class="lg icon-tile" title="Connect GitHub & Sync" onclick="openDrawer('connect')">
+          <svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>
+        </button>
+        <button class="lg icon-tile" title="Keys, Models & Settings" onclick="openDrawer('keys')">
+          <svg viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="9" cy="7" r="2" fill="#07080b"/><circle cx="15" cy="12" r="2" fill="#07080b"/><circle cx="11" cy="17" r="2" fill="#07080b"/></svg>
+        </button>
+      </div>
+
+      <!-- Center Wide Live Viewport -->
+      <div class="lg hero-monitor">
+        <div class="row-between">
           <div>
-            <h1>CurioForge · Cloud Shorts Autopilot</h1>
-            <p class="sub">Obsidian Liquid Glass Studio · Live Pipeline, Video &amp; Schedule Inspector, 1-Click Idea Launcher &amp; Encrypted Vault</p>
+            <h1 class="title-lg">YT Cloud Autopilot · Saturo 1428</h1>
+            <div class="sub" id="heroCurrentAction">Idle · Ready · Next automatic build at 10:30 AM &amp; 5:30 PM IST</div>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <span class="badge b-info" id="connBadge">Offline</span>
+            <span class="badge b-ok" id="dropClockBadge">Next Drop: --:--:--</span>
           </div>
         </div>
-        <div class="caps">
-          <span class="cap"><span class="pulse"></span> Channel: <strong>Saturo 1428 / CurioForge</strong></span>
-          <span class="cap" id="connPill">GitHub: Offline</span>
-          <span class="cap">Daily Builds: <strong>10:30 AM &amp; 5:30 PM IST</strong></span>
+
+        <div>
+          <div class="row-between" style="margin-bottom:6px;">
+            <span style="font-size:0.76rem; color:var(--ink-soft);" id="progressLabel">Pipeline Progress</span>
+            <strong style="font-size:0.82rem; font-variant-numeric:tabular-nums;" id="progressPctLabel">0%</strong>
+          </div>
+          <div class="prog-track"><div class="prog-fill" id="progressBar"></div></div>
+        </div>
+
+        <div class="step-strip">
+          <div class="st-pill" id="st-setup">1. Cache/Setup</div>
+          <div class="st-pill" id="st-research">2. Research</div>
+          <div class="st-pill" id="st-ai">3. Script+Critic</div>
+          <div class="st-pill" id="st-audio">4. Audio -15 LUFS</div>
+          <div class="st-pill" id="st-render">5. 3D + 2K/4K</div>
+          <div class="st-pill" id="st-upload">6. YT + Drive</div>
         </div>
       </div>
-    </header>
 
-    <!-- Floating Segmented Dock -->
-    <nav class="dock-wrap" aria-label="Studio Sections">
-      <div class="dock" role="tablist">
-        <button class="dock-btn active" onclick="switchTab('command', this)">Command &amp; Live</button>
-        <button class="dock-btn" onclick="switchTab('studio', this)">1-Click Idea Studio</button>
-        <button class="dock-btn" onclick="switchTab('videos', this)">Videos &amp; Schedule</button>
-        <button class="dock-btn" onclick="switchTab('keys', this)">Keys &amp; Model Lab</button>
-        <button class="dock-btn" onclick="switchTab('er', this)">ER Diagram &amp; Schedule</button>
-        <button class="dock-btn" onclick="switchTab('brand', this)">YT Brand Kit</button>
-      </div>
-    </nav>
-
-    <!-- Live KPI Bento -->
-    <section class="bento-4">
-      <div class="lg kpi">
-        <div class="kpi-lbl">Next Peak Drop (IST)</div>
-        <div class="kpi-val" id="kpiCountdown">--:--:--</div>
-        <div class="kpi-sub" id="kpiNextSlot">Calculating next peak slot...</div>
-      </div>
-      <div class="lg kpi">
-        <div class="kpi-lbl">Fastest Verified Model</div>
-        <div class="kpi-val" id="kpiFastestModel" style="font-size:1.12rem; padding-top:5px;">Connect or test keys</div>
-        <div class="kpi-sub" id="kpiWorkingCount">0 verified working models</div>
-      </div>
-      <div class="lg kpi">
-        <div class="kpi-lbl">Scheduled / Uploaded</div>
-        <div class="kpi-val" id="kpiUploads">0</div>
-        <div class="kpi-sub" id="kpiLastTopic">Connect repo to load videos</div>
-      </div>
-      <div class="lg kpi">
-        <div class="kpi-lbl">Next Auto Niche</div>
-        <div class="kpi-val" id="kpiNextNiche" style="font-size:1.16rem; padding-top:5px;">—</div>
-        <div class="kpi-sub" id="kpiCloudStatus">Auto rotation ready</div>
+      <!-- Right Vertical Segmented Pill Meter -->
+      <div class="lg vert-meter" title="Video Completion / Readiness Meter">
+        <svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>
+        <div class="meter-bars" id="vertMeter"></div>
+        <div class="meter-pct" id="meterPctText">0%</div>
       </div>
     </section>
 
-    <!-- TAB 1: COMMAND & LIVE RUN TRACKER -->
-    <main id="pane-command" class="pane active">
-      <div class="grid-2">
-        <section class="lg">
-          <div class="head">
-            <h2 class="title">Connect From Any Device (Saved Only in Your Browser)</h2>
-            <span class="badge b-info" id="repoHealthBadge">Disconnected</span>
-          </div>
-          <div style="display:grid; gap:12px;">
-            <div class="field">
-              <label for="ghRepo">Backend Repository (owner/repo)</label>
-              <input id="ghRepo" value="forpc1428-eng/yt-cloud-autopilot" />
-            </div>
-            <div class="field">
-              <div class="field-top">
-                <label for="ghToken">GitHub Personal Access Token (repo + workflow)</label>
-                <span class="chip" onclick="toggleInputMask('ghToken', this)">Show</span>
-              </div>
-              <input id="ghToken" type="password" placeholder="ghp_... or github_pat_... (stored in localStorage only)" />
-            </div>
-          </div>
-          <div class="btn-row">
-            <button class="btn btn-gemini" onclick="connectGitHub()">Connect &amp; Load Everything</button>
-            <button class="btn" onclick="refreshCloudState()">Refresh Live State</button>
-            <button class="btn" onclick="clearGitHub()">Forget PAT</button>
-          </div>
-          <p class="note">
-            Create a PAT once at <a href="https://github.com/settings/tokens?type=beta" target="_blank" rel="noreferrer">GitHub Fine-Grained Tokens</a> (Permissions: <strong>Actions R/W</strong>, <strong>Secrets R/W</strong>, <strong>Contents R</strong>) and bookmark this URL on any phone or PC.
-          </p>
-          <div class="console" id="ghStatus">Enter your repo &amp; PAT to inspect all scheduled videos, live GitHub Actions logs, and launch Shorts with 1 click.</div>
-        </section>
+    <!-- MIDDLE LIQUID GLASS SEARCH & 1-CLICK LAUNCH PILL BAR -->
+    <section class="lg search-pill">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input id="quickIdeaInput" placeholder="Search viral ideas, or type any Short topic and hit Make 2K..." onkeydown="if(event.key==='Enter') searchIdeasNow()" />
+      <select id="quickRes" class="inp" style="width:auto; border-radius:999px; padding:7px 11px; font-size:0.78rem;">
+        <option value="2k">2K</option>
+        <option value="4k">4K</option>
+        <option value="1080p">1080p</option>
+      </select>
+      <button class="btn" onclick="searchIdeasNow()">Search Ideas</button>
+      <button class="btn solid" onclick="makeFromSearchBar()">Make &amp; Schedule</button>
+    </section>
 
-        <section class="lg">
-          <div class="head">
-            <h2 class="title">Live Autopilot Step Monitor &amp; Quick Trigger</h2>
-            <span class="badge b-info" id="liveRunBadge">Idle</span>
+    <!-- Dynamic Idea Results Row (shown cleanly when searching ideas) -->
+    <section class="lg drawer" id="ideaResultsDrawer">
+      <div class="row-between">
+        <strong>Choose an Idea to Make &amp; Schedule Live</strong>
+        <button class="btn" onclick="closeDrawer('ideaResultsDrawer')">Close</button>
+      </div>
+      <div class="grid-3" id="ideaGrid"></div>
+    </section>
+
+    <!-- BOTTOM BENTO ROW (Left Large Card + Center Tall Pill + Right 2x3 Capsule Grid) -->
+    <section class="bot-bento">
+      <!-- Left Large Glass Card: Exact Video & QA Sheet Inspector -->
+      <div class="lg" style="display:grid; gap:12px; align-content:start;">
+        <div class="row-between">
+          <div>
+            <strong style="font-size:1.02rem;">Video &amp; QA Sheet Inspector</strong>
+            <div class="sub">Exact specs, contact sheet, description &amp; schedule</div>
           </div>
-          <div class="pipeline-rail" id="livePipelineRail">
-            <div class="stage-node" id="st-setup"><span class="stage-step">Step 1</span><span class="stage-name">Cloud Setup &amp; Cache</span></div>
-            <div class="stage-node" id="st-research"><span class="stage-step">Step 2</span><span class="stage-name">Niche &amp; Wiki Search</span></div>
-            <div class="stage-node" id="st-ai"><span class="stage-step">Step 3</span><span class="stage-name">AI Script + Critic</span></div>
-            <div class="stage-node" id="st-audio"><span class="stage-step">Step 4</span><span class="stage-name">TTS &amp; -15 LUFS Mix</span></div>
-            <div class="stage-node" id="st-render"><span class="stage-step">Step 5</span><span class="stage-name">3D Remotion Render</span></div>
-            <div class="stage-node" id="st-upload"><span class="stage-step">Step 6</span><span class="stage-name">YouTube Peak Upload</span></div>
-          </div>
-          <div class="btn-row">
-            <button class="btn btn-gemini" onclick="triggerAutopilotNow('', '', 'scheduled', '2k')">1-Click Make &amp; Schedule Best 2K Short Now</button>
-            <button class="btn" onclick="syncLiveWorkflowStatus()">Poll Latest Cloud Run</button>
-          </div>
-          <div class="console" id="runStatus">Cloud runs automatically at 10:30 AM IST &amp; 5:30 PM IST (and drops on YouTube at peak hours). Click above anytime to test or add an extra Short!</div>
-        </section>
+          <select id="videoSelect" class="inp" style="width:auto; max-width:250px; border-radius:999px; padding:7px 12px; font-size:0.78rem;" onchange="renderSelectedVideo()">
+            <option value="">Connect GitHub to load videos</option>
+          </select>
+        </div>
+
+        <div id="videoInspectorBody" style="display:grid; gap:12px;">
+          <div class="sub">Connect your GitHub repository (tap top-left 🏠 icon once) to view every Short's exact 2K specs, LUFS loudness, QA contact sheet frames, full description, tags, hashtags, and YouTube + Google Drive links.</div>
+        </div>
       </div>
 
-      <section class="lg">
-        <div class="head">
-          <h2 class="title">Latest Daily Cloud Log Report</h2>
-          <div class="caps">
-            <select id="logFileSelect" style="width:auto; padding:6px 10px; font-size:0.75rem;" onchange="loadSelectedLog()"><option value="">Latest log</option></select>
-          </div>
+      <!-- Center Tall Vertical Glass Pill -->
+      <div class="lg tall-status">
+        <div>
+          <div class="tall-lbl">Uploaded</div>
+          <div class="tall-num" id="tallCount">0</div>
         </div>
-        <div class="log-scroll" id="latestLogBox">Connect your GitHub repository above to read the latest daily markdown report (full script, SEO keywords, hashtags, Critic scores, and upload timings).</div>
-      </section>
-    </main>
-
-    <!-- TAB 2: 1-CLICK IDEA STUDIO -->
-    <main id="pane-studio" class="pane">
-      <section class="lg">
-        <div class="head">
-          <h2 class="title">1-Click Search Ideas → Choose → Live Make &amp; Schedule</h2>
-          <span class="badge b-info" id="ideaBadge">Ready</span>
+        <div>
+          <div class="tall-lbl">Next Niche</div>
+          <div style="font-size:0.76rem; font-weight:650; margin-top:4px; word-break:break-word;" id="tallNiche">—</div>
         </div>
-        <div class="grid-3">
-          <div class="field">
-            <label for="studioNiche">Target Niche</label>
-            <select id="studioNiche">
-              <option value="">All Niches (Best Mix)</option>
-              <option value="hidden_business">hidden_business (Category 27 · Education)</option>
-              <option value="bizarre_history">bizarre_history (Category 27 · Education)</option>
-              <option value="mindblowing_science">mindblowing_science (Category 28 · Science &amp; Tech)</option>
-              <option value="tech_gaming_fails">tech_gaming_fails (Category 28 · Science &amp; Tech)</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="studioPrivacy">Schedule Mode</label>
-            <select id="studioPrivacy">
-              <option value="scheduled">scheduled (Next Peak IST: 12pm / 7pm / 9:30pm)</option>
-              <option value="private">private (upload draft)</option>
-              <option value="unlisted">unlisted</option>
-              <option value="public">public (publish live immediately)</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="studioScale">Output Resolution (Fast 2K / 4K)</label>
-            <select id="studioScale">
-              <option value="2k">2K (1440×2560) · Fast WebGL + Lanczos (Recommended)</option>
-              <option value="4k">4K (2160×3840) · Fast WebGL + Lanczos Ultra</option>
-              <option value="1080p">1080p (1080×1920)</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="grid-2" style="margin-top:14px;">
-          <div class="field">
-            <label for="studioTopicInput">Or Type Your Own Idea / Keyword</label>
-            <input id="studioTopicInput" placeholder="e.g., Why Casio Digital Watches Became Unkillable Legends" />
-          </div>
-          <div class="btn-row" style="align-items:end; margin-top:0;">
-            <button class="btn btn-mint" onclick="searchIdeasOneClick()">1-Click Search Fresh Ideas</button>
-            <button class="btn btn-gemini" onclick="launchCustomIdea()">Make &amp; Schedule Typed Idea</button>
-          </div>
-        </div>
-
-        <p class="note">Searches fresh unused ideas via your Gemini key (if pasted in Keys tab) + Wikipedia/Starter Bank, automatically filtering out everything already in <code>state/history.json</code>.</p>
-        <div class="grid-3" id="ideaCardsGrid" style="margin-top:16px;">
-          <div class="idea-card"><span class="badge b-info">Tip</span><div style="font-weight:650;">Click "1-Click Search Fresh Ideas" above</div><div class="vid-desc">You will get clickable viral ideas across Business, Weird History, Science, and Tech with instant "Make &amp; Schedule" buttons.</div></div>
-        </div>
-      </section>
-    </main>
-
-    <!-- TAB 3: VIDEOS, DESCRIPTIONS & SCHEDULED INSPECTOR -->
-    <main id="pane-videos" class="pane">
-      <section class="lg">
-        <div class="head">
-          <h2 class="title">Every Uploaded, Scheduled &amp; Upcoming Video (Full Details)</h2>
-          <div class="caps">
-            <span class="chip on" onclick="filterVideos('all', this)">All</span>
-            <span class="chip" onclick="filterVideos('scheduled', this)">Scheduled</span>
-            <span class="chip" onclick="filterVideos('private', this)">Private</span>
-            <span class="chip" onclick="filterVideos('public', this)">Public</span>
-          </div>
-        </div>
-        <div class="grid-2" id="videosGrid">
-          <div class="vid-card"><div style="font-weight:650;">Connect your GitHub repository in Command</div><div class="vid-desc">Once connected, every produced Short appears here with its exact title, full YouTube description, tags, hashtags, category ID, script lines, and scheduled IST publish time.</div></div>
-        </div>
-      </section>
-
-      <section class="lg">
-        <div class="head">
-          <h2 class="title">Upcoming Starter Topic Queue (From niches.json)</h2>
-          <span class="badge b-ok" id="queueCount">0 Ready</span>
-        </div>
-        <div class="grid-2" id="upcomingQueueGrid">
-          <div class="vid-card"><div class="vid-desc">Connect repository to preview upcoming queued ideas across all 4 niches.</div></div>
-        </div>
-      </section>
-    </main>
-
-    <!-- TAB 4: KEYS & MODEL LAB -->
-    <main id="pane-keys" class="pane">
-      <section class="lg">
-        <div class="head">
-          <h2 class="title">Paste Keys Online · Client-Side Encrypted to GitHub Secrets</h2>
-          <div class="caps">
-            <span class="chip" onclick="toggleAllMasks(this)">Unmask All Keys</span>
-            <span class="badge b-info" id="testerBadge">Idle</span>
-          </div>
-        </div>
-        <div class="grid-3">
-          <div class="field"><div class="field-top"><label for="kGemini">GEMINI_KEYS</label><span class="chip" id="cntGemini">0 keys</span></div><textarea id="kGemini" class="masked" oninput="updateKeyCounts()" placeholder="AIzaSy..."></textarea></div>
-          <div class="field"><div class="field-top"><label for="kGroq">GROQ_KEYS</label><span class="chip" id="cntGroq">0 keys</span></div><textarea id="kGroq" class="masked" oninput="updateKeyCounts()" placeholder="gsk_..."></textarea></div>
-          <div class="field"><div class="field-top"><label for="kNvidia">NVIDIA_KEYS</label><span class="chip" id="cntNvidia">0 keys</span></div><textarea id="kNvidia" class="masked" oninput="updateKeyCounts()" placeholder="nvapi-..."></textarea></div>
-          <div class="field"><div class="field-top"><label for="kOpenrouter">OPENROUTER_KEYS</label><span class="chip" id="cntOpenrouter">0 keys</span></div><textarea id="kOpenrouter" class="masked" oninput="updateKeyCounts()" placeholder="sk-or-..."></textarea></div>
-          <div class="field"><div class="field-top"><label for="kOpenai">OPENAI_KEYS</label><span class="chip" id="cntOpenai">0 keys</span></div><textarea id="kOpenai" class="masked" oninput="updateKeyCounts()" placeholder="sk-..."></textarea></div>
-          <div class="field"><div class="field-top"><label for="kDiscord">DISCORD_WEBHOOK_URL</label><span class="chip" id="cntDiscord">optional</span></div><textarea id="kDiscord" class="masked" oninput="updateKeyCounts()" placeholder="https://discord.com/api/webhooks/..."></textarea></div>
-        </div>
-        <div class="btn-row">
-          <button class="btn btn-mint" onclick="testPastedKeysInBrowser()">Test Pasted Keys Live (Browser)</button>
-          <button class="btn btn-gemini" onclick="saveAllSecretsToGitHub()">Encrypt &amp; Save Keys to GitHub Secrets</button>
-          <button class="btn" onclick="triggerModelHealthWorkflow()">Run Cloud Healthcheck (All Providers)</button>
-        </div>
-        <div class="console" id="keyTestStatus">Paste one or more keys per provider, click Test, and save directly into encrypted GitHub Secrets.</div>
-
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Origin</th><th>Slot</th><th>Model</th><th>Health</th><th>Latency</th><th>Diagnostic</th></tr></thead>
-            <tbody id="modelTableBody"><tr><td colspan="6" style="color:var(--ink-mute);">No probe results yet.</td></tr></tbody>
-          </table>
-        </div>
-      </section>
-    </main>
-
-    <!-- TAB 5: ER ARCHITECTURE & DAILY SCHEDULE EXPLAINED -->
-    <main id="pane-er" class="pane">
-      <section class="lg">
-        <div class="head">
-          <h2 class="title">How Everything Works (System Architecture &amp; ER Map)</h2>
-          <span class="badge b-ok">Zero Maintenance</span>
-        </div>
-        <p class="note" style="margin-top:0; margin-bottom:14px;">Every run is 100% autonomous on GitHub Actions Ubuntu servers—your PC can stay completely turned off.</p>
-        <div class="er-grid">
-          <div class="er-box">
-            <div class="er-head"><span>1. Memory &amp; Niche Bank</span><span>JSON Store</span></div>
-            <div class="er-row">niches.json → 4 niches + few-shot scripts + category_id (27/28)</div>
-            <div class="er-row">state/history.json → PK: video_id, topic, publish_at, tags</div>
-            <div class="er-row">state/model_health.json → fastest verified AI routes</div>
-          </div>
-          <div class="er-box">
-            <div class="er-head"><span>2. Research &amp; AI Brain</span><span>Failover Router</span></div>
-            <div class="er-row">researcher.py → Wikipedia REST + DuckDuckGo Instant Answer</div>
-            <div class="er-row">router.py → Gemini → Groq → NVIDIA → OpenRouter → OpenAI</div>
-            <div class="er-row">critic → rewrites weak Line 1 hooks + generates SEO tags/hashtags</div>
-          </div>
-          <div class="er-box">
-            <div class="er-head"><span>3. Audio &amp; 3D Studio</span><span>Zero Cost</span></div>
-            <div class="er-row">run_audio.py → Edge-TTS voice + word timings + -15.0 LUFS mix</div>
-            <div class="er-row">render_job.mjs → Three.js + Remotion swangle (720p fast / 1080p)</div>
-            <div class="er-row">short_qa.py → FFprobe + contact-sheet &amp; loudness verification</div>
-          </div>
-          <div class="er-box">
-            <div class="er-head"><span>4. YouTube &amp; Telemetry</span><span>Auto Commit</span></div>
-            <div class="er-row">uploader.py → OAuth refresh_token + publishAt peak drop</div>
-            <div class="er-row">logs/*.md → full report pushed back to git + Discord ping</div>
-            <div class="er-row">Sunday 07:30 AM IST → weekly model healthcheck auto-runs</div>
-          </div>
-        </div>
-      </section>
-
-      <section class="lg">
-        <div class="head"><h2 class="title">Exact Daily Schedule (Indian Standard Time)</h2><span class="badge b-info">Asia/Kolkata (IST)</span></div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>When Cloud Runs</th><th>When Short Drops on YouTube</th><th>What Happens Automatically</th></tr></thead>
-            <tbody>
-              <tr><td><strong>10:30 AM IST</strong> (05:00 UTC)</td><td><strong>12:00 PM IST</strong> Peak Slot</td><td>Rotates to next niche, researches true story, renders 3D Short in ~3 min, uploads &amp; sets <code>publishAt = 12:00 PM IST</code>.</td></tr>
-              <tr><td><strong>05:30 PM IST</strong> (12:00 UTC)</td><td><strong>07:00 PM IST</strong> Peak Slot</td><td>Rotates to next niche, researches &amp; renders Short #2, uploads &amp; sets <code>publishAt = 7:00 PM IST</code> (or 9:30 PM if triggered later).</td></tr>
-              <tr><td><strong>Sunday 07:30 AM IST</strong> (02:00 UTC)</td><td>Background Maintenance</td><td>Tests all your AI keys across providers, caches retired 404 models, and promotes the fastest model for the week.</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p class="note"><strong>Testing-mode note:</strong> While your Google Cloud OAuth app (`YT-Shorts-Autopilot`) is in <em>Testing</em> mode, YouTube API keeps API uploads as <code>private</code> drafts until you move the app to <em>Production</em> (once published, <code>publishAt</code> automatically turns scheduled videos public at the exact peak minute).</p>
-      </section>
-    </main>
-
-    <!-- TAB 6: YT BRAND KIT -->
-    <main id="pane-brand" class="pane">
-      <div class="grid-2">
-        <section class="lg">
-          <div class="head"><h2 class="title">Best YouTube Channel Name Picks</h2><span class="badge b-ok">Brand Ready</span></div>
-          <div class="grid-2" style="gap:10px;">
-            <div class="idea-card"><span class="badge b-ok">#1 Pick (Matches Your Banner)</span><div style="font-size:1.1rem; font-weight:750;">CurioForge</div><div class="vid-desc">Clean, memorable, zero cliché words. Fits hidden business, weird history, science &amp; tech effortlessly. Handle idea: <code>@CurioForgeShorts</code></div></div>
-            <div class="idea-card"><span class="badge b-info">#2 Pick</span><div style="font-size:1.1rem; font-weight:750;">FactPrism</div><div class="vid-desc">Sharp, modern, ties straight into the refracting liquid-glass prism emblem. Handle idea: <code>@FactPrismHQ</code></div></div>
-            <div class="idea-card"><span class="badge b-info">#3 Pick</span><div style="font-size:1.1rem; font-weight:750;">OddVault</div><div class="vid-desc">High curiosity vibe for bizarre true stories &amp; secrets. Handle idea: <code>@OddVaultStories</code></div></div>
-            <div class="idea-card"><span class="badge b-info">#4 Pick</span><div style="font-size:1.1rem; font-weight:750;">LoopMint</div><div class="vid-desc">Built around looping 45s Shorts retention + clean 3D studio feel. Handle idea: <code>@LoopMintShorts</code></div></div>
-          </div>
-          <div class="field" style="margin-top:14px;">
-            <div class="field-top"><label for="ytBioBox">Ready-to-Paste Channel Description (About Tab)</label><span class="chip" onclick="copyText('ytBioBox')">Copy Bio</span></div>
-            <textarea id="ytBioBox" rows="4">Bizarre true history, hidden business tricks, mind-bending science, and billion-dollar tech blunders — told in sharp 45-second 3D animated Shorts. Every claim verified before it hits the screen.</textarea>
-          </div>
-        </section>
-
-        <section class="lg">
-          <div class="head"><h2 class="title">Generated PFP (800×800) &amp; Banner (2560×1440)</h2><span class="badge b-ok">Saved on Desktop</span></div>
-          <p class="vid-desc">Saved cleanly at exact YouTube PNG sizes inside <code>C:\Users\vedan\Desktop\yt-channel-branding\</code>:</p>
-          <div class="er-grid" style="margin-top:10px;">
-            <div class="er-box">
-              <div class="er-head"><span>Profile Picture</span><span>800×800 PNG</span></div>
-              <div class="er-row">youtube_pfp.png</div>
-              <div class="er-row">Stylized cartoon character bust in blue blazer &amp; top hat matching your animated Shorts, golden sunset Eiffel backdrop, zero text.</div>
-            </div>
-            <div class="er-box">
-              <div class="er-head"><span>Channel Banner</span><span>2560×1440 PNG</span></div>
-              <div class="er-row">youtube_banner.png</div>
-              <div class="er-row">Full cartoon Shorts characters, crates, coins, Eiffel silhouette &amp; vibing central "SUBSCRIBE" badge (no channel name text).</div>
-            </div>
-          </div>
-          <p class="note" style="margin-top:12px;">Upload both in 10 seconds at <a href="https://studio.youtube.com/" target="_blank" rel="noreferrer">YouTube Studio</a> → <strong>Customization → Profile</strong> (YouTube Data API does not permit headless PFP replacement).</p>
-        </section>
+        <button class="btn" style="padding:7px 10px; font-size:0.72rem;" onclick="refreshCloudState()">Sync</button>
       </div>
-    </main>
+
+      <!-- Right 2x3 Capsule Button Matrix -->
+      <div class="oval-grid">
+        <button class="lg oval-btn" onclick="triggerAutopilotNow('', '', 'scheduled', $('quickRes').value)">⚡ Make Best Now</button>
+        <button class="lg oval-btn" onclick="searchIdeasNow()">🔍 Search Ideas</button>
+        <button class="lg oval-btn" id="cap-keys" onclick="openDrawer('keys')">🔑 Keys &amp; Test</button>
+        <button class="lg oval-btn" id="cap-logs" onclick="openDrawer('logs')">📜 Daily Logs</button>
+        <button class="lg oval-btn" id="cap-how" onclick="openDrawer('how')">🗺️ How It Works</button>
+        <button class="lg oval-btn" id="cap-brand" onclick="openDrawer('brand')">🎨 3D Brand Kit</button>
+      </div>
+    </section>
+
+    <!-- CLEAN ON-DEMAND DRAWER PANELS (collapsed until tapped) -->
+    <section class="lg drawer" id="drawer-connect">
+      <div class="row-between"><strong>Connect GitHub (Saved in Browser Only)</strong><button class="btn" onclick="closeAllDrawers()">Close</button></div>
+      <div class="grid-2">
+        <div class="field"><label for="ghRepo">Private Backend Repo</label><input id="ghRepo" class="inp" value="forpc1428-eng/yt-cloud-autopilot" /></div>
+        <div class="field"><label for="ghToken">GitHub PAT (Actions + Secrets + Contents)</label><input id="ghToken" type="password" class="inp" placeholder="ghp_... or github_pat_..." /></div>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn blue" onclick="connectGitHub()">Connect &amp; Load All</button>
+        <button class="btn" onclick="clearGitHub()">Forget PAT</button>
+      </div>
+      <div class="log-pre" id="ghStatus" style="max-height:90px;">Ready to connect.</div>
+    </section>
+
+    <section class="lg drawer" id="drawer-keys">
+      <div class="row-between">
+        <strong>Paste API Keys Online · Encrypt to GitHub Secrets &amp; Test Models</strong>
+        <div style="display:flex; gap:8px;">
+          <button class="btn" onclick="toggleAllMasks(this)">Unmask Keys</button>
+          <button class="btn" onclick="closeAllDrawers()">Close</button>
+        </div>
+      </div>
+      <div class="grid-3">
+        <div class="field"><label for="kGemini">GEMINI_KEYS</label><textarea id="kGemini" class="inp masked" placeholder="AIzaSy..."></textarea></div>
+        <div class="field"><label for="kGroq">GROQ_KEYS</label><textarea id="kGroq" class="inp masked" placeholder="gsk_..."></textarea></div>
+        <div class="field"><label for="kNvidia">NVIDIA_KEYS</label><textarea id="kNvidia" class="inp masked" placeholder="nvapi-..."></textarea></div>
+        <div class="field"><label for="kOpenrouter">OPENROUTER_KEYS</label><textarea id="kOpenrouter" class="inp masked" placeholder="sk-or-..."></textarea></div>
+        <div class="field"><label for="kOpenai">OPENAI_KEYS</label><textarea id="kOpenai" class="inp masked" placeholder="sk-..."></textarea></div>
+        <div class="field"><label for="kDiscord">DISCORD_WEBHOOK_URL</label><textarea id="kDiscord" class="inp masked" placeholder="https://discord.com/api/webhooks/..."></textarea></div>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn ok" onclick="testPastedKeysInBrowser()">Test Pasted Keys Live</button>
+        <button class="btn blue" onclick="saveAllSecretsToGitHub()">Encrypt &amp; Save to GitHub</button>
+        <button class="btn" onclick="triggerModelHealthWorkflow()">Run Cloud Healthcheck</button>
+      </div>
+      <div class="log-pre" id="modelHealthBox" style="max-height:220px;">Connect repo or click Test Pasted Keys Live to see working models &amp; speeds.</div>
+    </section>
+
+    <section class="lg drawer" id="drawer-logs">
+      <div class="row-between">
+        <strong>Daily Run Logs</strong>
+        <div style="display:flex; gap:8px;">
+          <select id="logFileSelect" class="inp" style="width:auto; padding:6px 10px;" onchange="loadSelectedLog()"><option value="">Latest log</option></select>
+          <button class="btn" onclick="closeAllDrawers()">Close</button>
+        </div>
+      </div>
+      <div class="log-pre" id="latestLogBox">Connect GitHub to inspect daily reports.</div>
+    </section>
+
+    <section class="lg drawer" id="drawer-how">
+      <div class="row-between"><strong>Architecture, Daily IST Schedule &amp; Maintenance</strong><button class="btn" onclick="closeAllDrawers()">Close</button></div>
+      <div class="grid-2">
+        <div class="spec-box" style="padding:14px;">
+          <div class="spec-k">Autonomous Daily Schedule (PC Off!)</div>
+          <div style="margin-top:8px; font-size:0.83rem; line-height:1.55; color:var(--ink-soft);">
+            • <strong>10:30 AM IST</strong> (`05:00 UTC`): Cloud builds Short #1 &amp; schedules YouTube drop at <strong>12:00 PM IST</strong>.<br/>
+            • <strong>5:30 PM IST</strong> (`12:00 UTC`): Rotates niche, builds Short #2 &amp; schedules drop at <strong>7:00 PM IST</strong>.<br/>
+            • <strong>Sunday 7:30 AM IST</strong>: Auto-tests your AI keys &amp; promotes fastest healthy model (`state/model_health.json`).
+          </div>
+        </div>
+        <div class="spec-box" style="padding:14px;">
+          <div class="spec-k">Maintenance &amp; Speed Caching</div>
+          <div style="margin-top:8px; font-size:0.83rem; line-height:1.55; color:var(--ink-soft);">
+            • <strong>Zero repetitive installs:</strong> Pip wheels, Remotion Chromium, node_modules, and compiled Webpack bundle are cached between runs.<br/>
+            • <strong>Google Drive Folder:</strong> Saves every MP4 into <code>YT-Shorts-Autopilot</code> once Drive OAuth is authorized.<br/>
+            • <strong>Only maintenance ever needed:</strong> Add backup keys if quota runs out, or keep Google OAuth healthy (~twice/year if unverified).
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="lg drawer" id="drawer-brand">
+      <div class="row-between"><strong>Authentic 3D Studio PFP &amp; Banner (Ready on Desktop)</strong><button class="btn" onclick="closeAllDrawers()">Close</button></div>
+      <div class="grid-2">
+        <div class="spec-box" style="padding:14px;">
+          <div class="spec-k">youtube_pfp.png (800×800 PNG · Zero Text)</div>
+          <div style="margin-top:6px; font-size:0.82rem; color:var(--ink-soft);">Rendered directly from your 3D Remotion studio cast (bean-head hero in blue coat + top hat + golden Paris backdrop) — 100% identical to your Shorts.</div>
+        </div>
+        <div class="spec-box" style="padding:14px;">
+          <div class="spec-k">youtube_banner.png (2560×1440 PNG · Safe Strip)</div>
+          <div style="margin-top:6px; font-size:0.82rem; color:var(--ink-soft);">Rendered from your 3D world with 3 cartoon characters, crates, cash suitcase, Eiffel Tower &amp; ONLY the vibing central <code>SUBSCRIBE</code> badge. Upload at <a href="https://studio.youtube.com" target="_blank" rel="noreferrer">YouTube Studio → Customization</a>.</div>
+        </div>
+      </div>
+    </section>
   </div>
 
   <script>
-    // ---------- Obsidian + Gemini Optical Aurora Canvas ----------
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s || "").replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+
+    // Build 10 vertical meter bars
     (() => {
-      const canvas = document.getElementById("geminiAurora");
-      const ctx = canvas.getContext("2d");
-      let w = 0, h = 0;
-      const orbs = [
-        { x: 0.16, y: 0.16, r: 0.42, vx: 0.00016, vy: 0.00012, c: "rgba(66, 133, 244, 0.22)" },
-        { x: 0.85, y: 0.15, r: 0.38, vx: -0.00014, vy: 0.00015, c: "rgba(123, 97, 255, 0.20)" },
-        { x: 0.50, y: 0.88, r: 0.44, vx: 0.00012, vy: -0.00012, c: "rgba(36, 193, 224, 0.16)" },
-      ];
-      function resize() { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; }
-      window.addEventListener("resize", resize);
-      resize();
-      function draw() {
-        ctx.fillStyle = "#020308";
-        ctx.fillRect(0, 0, w, h);
-        const dim = Math.max(w, h);
-        for (const o of orbs) {
-          o.x += o.vx; o.y += o.vy;
-          if (o.x < 0.05 || o.x > 0.95) o.vx *= -1;
-          if (o.y < 0.05 || o.y > 0.95) o.vy *= -1;
-          const grad = ctx.createRadialGradient(o.x * w, o.y * h, 0, o.x * w, o.y * h, o.r * dim);
-          grad.addColorStop(0, o.c);
-          grad.addColorStop(1, "transparent");
-          ctx.fillStyle = grad;
-          ctx.fillRect(0, 0, w, h);
-        }
-        requestAnimationFrame(draw);
+      const box = $("vertMeter");
+      for (let i = 0; i < 10; i++) {
+        const d = document.createElement("div");
+        d.className = "m-seg";
+        box.appendChild(d);
       }
-      requestAnimationFrame(draw);
-      document.querySelectorAll(".lg").forEach(card => {
-        card.addEventListener("mousemove", e => {
-          const r = card.getBoundingClientRect();
-          card.style.setProperty("--mx", `${((e.clientX - r.left) / r.width) * 100}%`);
-          card.style.setProperty("--my", `${((e.clientY - r.top) / r.height) * 100}%`);
-        });
-      });
     })();
 
-    const $ = id => document.getElementById(id);
-    let toastTimer = null;
+    function setProgress(pct, label) {
+      const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+      $("progressBar").style.width = `${clamped}%`;
+      $("progressPctLabel").textContent = `${clamped}%`;
+      $("meterPctText").textContent = `${clamped}%`;
+      if (label) $("progressLabel").textContent = label;
+      const litCount = Math.round(clamped / 10);
+      [...$("vertMeter").children].forEach((el, idx) => el.classList.toggle("lit", idx < litCount));
+    }
+
+    let toastT = null;
     function showToast(msg, tone = "ok") {
       $("toastMsg").textContent = msg;
-      $("toastDot").className = "island-dot" + (tone === "warn" ? " warn" : tone === "bad" ? " bad" : "");
+      $("toastDot").className = "dot" + (tone === "warn" ? " warn" : tone === "bad" ? " bad" : "");
       $("toast").classList.add("show");
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => $("toast").classList.remove("show"), 3600);
+      clearTimeout(toastT);
+      toastT = setTimeout(() => $("toast").classList.remove("show"), 3500);
     }
 
-    function switchTab(name, btn) {
-      document.querySelectorAll(".pane").forEach(p => p.classList.remove("active"));
-      document.querySelectorAll(".dock-btn").forEach(b => b.classList.remove("active"));
-      $(`pane-${name}`).classList.add("active");
-      if (btn) btn.classList.add("active");
+    function openDrawer(key) {
+      const target = $(`drawer-${key}`);
+      const wasOpen = target.classList.contains("open");
+      closeAllDrawers();
+      if (!wasOpen) {
+        target.classList.add("open");
+        const cap = $(`cap-${key}`);
+        if (cap) cap.classList.add("active");
+        target.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
     }
-
-    function toggleInputMask(id, chip) {
-      const el = $(id);
-      const hid = el.type === "password";
-      el.type = hid ? "text" : "password";
-      chip.textContent = hid ? "Hide" : "Show";
+    function closeDrawer(id) { $(id).classList.remove("open"); }
+    function closeAllDrawers() {
+      document.querySelectorAll(".drawer").forEach(d => { if (d.id !== "ideaResultsDrawer") d.classList.remove("open"); });
+      document.querySelectorAll(".oval-btn").forEach(b => b.classList.remove("active"));
     }
 
     let allUnmasked = false;
-    function toggleAllMasks(chip) {
+    function toggleAllMasks(btn) {
       allUnmasked = !allUnmasked;
-      ["kGemini", "kGroq", "kNvidia", "kOpenrouter", "kOpenai", "kDiscord"].forEach(id => $(id).classList.toggle("masked", !allUnmasked));
-      chip.textContent = allUnmasked ? "Mask All Keys" : "Unmask All Keys";
-    }
-
-    function copyText(id) {
-      navigator.clipboard.writeText($(id).value);
-      showToast("Copied to clipboard");
-    }
-
-    function parseKeys(text) {
-      return text.split(/[\n,;]+/).map(s => s.trim()).filter(Boolean);
-    }
-
-    function updateKeyCounts() {
-      [["kGemini","cntGemini"],["kGroq","cntGroq"],["kNvidia","cntNvidia"],["kOpenrouter","cntOpenrouter"],["kOpenai","cntOpenai"]].forEach(([i, o]) => {
-        const n = parseKeys($(i).value).length;
-        $(o).textContent = `${n} key${n === 1 ? "" : "s"}`;
-      });
-      $("cntDiscord").textContent = $("kDiscord").value.trim() ? "set" : "optional";
+      ["kGemini","kGroq","kNvidia","kOpenrouter","kOpenai","kDiscord"].forEach(id => $(id).classList.toggle("masked", !allUnmasked));
+      btn.textContent = allUnmasked ? "Mask Keys" : "Unmask Keys";
     }
 
     function updatePeakCountdown() {
       const nowUtc = Date.now(), istMs = 5.5 * 3600 * 1000, nowIst = new Date(nowUtc + istMs);
       const slots = [[12, 0], [19, 0], [21, 30]];
-      let nextUtcMs = null, nextLabel = "";
-      for (let dOff = 0; dOff <= 1 && !nextUtcMs; dOff++) {
+      for (let dOff = 0; dOff <= 1; dOff++) {
         const d = new Date(nowIst.getTime() + dOff * 86400000);
         for (const [hh, mm] of slots) {
           const cand = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), hh, mm, 0) - istMs;
           if (cand - nowUtc >= 25 * 60 * 1000) {
-            nextUtcMs = cand;
-            nextLabel = `${dOff === 0 ? "Today" : "Tomorrow"} ${hh % 12 || 12}:${String(mm).padStart(2, "0")} ${hh >= 12 ? "PM" : "AM"} IST`;
-            break;
+            const diff = Math.floor((cand - nowUtc) / 1000);
+            const tStr = `${String(Math.floor(diff/3600)).padStart(2,"0")}:${String(Math.floor((diff%3600)/60)).padStart(2,"0")}:${String(diff%60).padStart(2,"0")}`;
+            $("dropClockBadge").textContent = `Drop ${hh%12||12}:${String(mm).padStart(2,"0")} IST in ${tStr}`;
+            return;
           }
         }
       }
-      if (!nextUtcMs) return;
-      const diff = Math.max(0, Math.floor((nextUtcMs - nowUtc) / 1000));
-      $("kpiCountdown").textContent = `${String(Math.floor(diff/3600)).padStart(2,"0")}:${String(Math.floor((diff%3600)/60)).padStart(2,"0")}:${String(diff%60).padStart(2,"0")}`;
-      $("kpiNextSlot").textContent = `Target drop: ${nextLabel}`;
     }
     setInterval(updatePeakCountdown, 1000);
     updatePeakCountdown();
 
     // ---------- Verified RFC 7693 BLAKE2b + TweetNaCl SealedBox ----------
-    const B2_IV = [0x6a09e667f3bcc908n,0xbb67ae8584caa73bn,0x3c6ef372fe94f82bn,0xa54ff53a5f1d36f1n,0x510e527fade682d1n,0x9b05688c2b3e6c1fn,0x1f83d9abfb41bd6bn,0x5be0cd19137e2179n];
-    const B2_SIGMA = [[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],[14,10,4,8,9,15,13,6,1,12,0,2,11,7,5,3],[11,8,12,0,5,2,15,13,10,14,3,6,7,1,9,4],[7,9,3,1,13,12,11,14,2,6,5,10,4,0,15,8],[9,0,5,7,2,4,10,15,14,1,11,12,6,8,3,13],[2,12,6,10,0,11,8,3,4,13,7,5,15,14,1,9],[12,5,1,15,14,13,4,10,0,7,6,3,9,2,8,11],[13,11,7,14,12,1,3,9,5,0,15,4,8,6,2,10],[6,15,14,9,11,3,0,8,12,2,13,7,1,4,10,5],[10,2,8,4,7,6,1,5,15,11,9,14,3,12,13,0]];
-    const M64 = 0xffffffffffffffffn;
-    const rotr64 = (x, n) => ((x >> BigInt(n)) | (x << BigInt(64 - n))) & M64;
-    function blake2b(input, outLen = 24) {
-      const h = [...B2_IV]; h[0] ^= 0x01010000n ^ BigInt(outLen);
-      const blocks = Math.max(1, Math.ceil(input.length / 128));
-      for (let b = 0; b < blocks; b++) {
-        const start = b * 128, end = Math.min(input.length, start + 128);
-        const blk = new Uint8Array(128); blk.set(input.subarray(start, end));
-        const dv = new DataView(blk.buffer);
-        const m = Array.from({ length: 16 }, (_, i) => dv.getBigUint64(i * 8, true));
-        const v = [...h, ...B2_IV]; v[12] ^= BigInt(end); if (b === blocks - 1) v[14] ^= M64;
-        const G = (a, b2, c, d, x, y) => { v[a]=(v[a]+v[b2]+x)&M64; v[d]=rotr64(v[d]^v[a],32); v[c]=(v[c]+v[d])&M64; v[b2]=rotr64(v[b2]^v[c],24); v[a]=(v[a]+v[b2]+y)&M64; v[d]=rotr64(v[d]^v[a],16); v[c]=(v[c]+v[d])&M64; v[b2]=rotr64(v[b2]^v[c],63); };
-        for (let r = 0; r < 12; r++) { const s=B2_SIGMA[r%10]; G(0,4,8,12,m[s[0]],m[s[1]]);G(1,5,9,13,m[s[2]],m[s[3]]);G(2,6,10,14,m[s[4]],m[s[5]]);G(3,7,11,15,m[s[6]],m[s[7]]);G(0,5,10,15,m[s[8]],m[s[9]]);G(1,6,11,12,m[s[10]],m[s[11]]);G(2,7,8,13,m[s[12]],m[s[13]]);G(3,4,9,14,m[s[14]],m[s[15]]); }
-        for (let i = 0; i < 8; i++) h[i] ^= v[i] ^ v[i + 8];
-      }
-      const out = new Uint8Array(outLen), odv = new DataView(new ArrayBuffer(64));
-      h.forEach((val, i) => odv.setBigUint64(i * 8, val, true));
-      out.set(new Uint8Array(odv.buffer, 0, outLen)); return out;
-    }
+    const B2_IV=[0x6a09e667f3bcc908n,0xbb67ae8584caa73bn,0x3c6ef372fe94f82bn,0xa54ff53a5f1d36f1n,0x510e527fade682d1n,0x9b05688c2b3e6c1fn,0x1f83d9abfb41bd6bn,0x5be0cd19137e2179n];
+    const B2_SIGMA=[[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],[14,10,4,8,9,15,13,6,1,12,0,2,11,7,5,3],[11,8,12,0,5,2,15,13,10,14,3,6,7,1,9,4],[7,9,3,1,13,12,11,14,2,6,5,10,4,0,15,8],[9,0,5,7,2,4,10,15,14,1,11,12,6,8,3,13],[2,12,6,10,0,11,8,3,4,13,7,5,15,14,1,9],[12,5,1,15,14,13,4,10,0,7,6,3,9,2,8,11],[13,11,7,14,12,1,3,9,5,0,15,4,8,6,2,10],[6,15,14,9,11,3,0,8,12,2,13,7,1,4,10,5],[10,2,8,4,7,6,1,5,15,11,9,14,3,12,13,0]];
+    const M64=0xffffffffffffffffn, rotr64=(x,n)=>((x>>BigInt(n))|(x<<BigInt(64-n)))&M64;
+    function blake2b(input,outLen=24){const h=[...B2_IV];h[0]^=0x01010000n^BigInt(outLen);const blocks=Math.max(1,Math.ceil(input.length/128));for(let b=0;b<blocks;b++){const start=b*128,end=Math.min(input.length,start+128),blk=new Uint8Array(128);blk.set(input.subarray(start,end));const dv=new DataView(blk.buffer),m=Array.from({length:16},(_,i)=>dv.getBigUint64(i*8,true)),v=[...h,...B2_IV];v[12]^=BigInt(end);if(b===blocks-1)v[14]^=M64;const G=(a,b2,c,d,x,y)=>{v[a]=(v[a]+v[b2]+x)&M64;v[d]=rotr64(v[d]^v[a],32);v[c]=(v[c]+v[d])&M64;v[b2]=rotr64(v[b2]^v[c],24);v[a]=(v[a]+v[b2]+y)&M64;v[d]=rotr64(v[d]^v[a],16);v[c]=(v[c]+v[d])&M64;v[b2]=rotr64(v[b2]^v[c],63);};for(let r=0;r<12;r++){const s=B2_SIGMA[r%10];G(0,4,8,12,m[s[0]],m[s[1]]);G(1,5,9,13,m[s[2]],m[s[3]]);G(2,6,10,14,m[s[4]],m[s[5]]);G(3,7,11,15,m[s[6]],m[s[7]]);G(0,5,10,15,m[s[8]],m[s[9]]);G(1,6,11,12,m[s[10]],m[s[11]]);G(2,7,8,13,m[s[12]],m[s[13]]);G(3,4,9,14,m[s[14]],m[s[15]]);}for(let i=0;i<8;i++)h[i]^=v[i]^v[i+8];}const out=new Uint8Array(outLen),odv=new DataView(new ArrayBuffer(64));h.forEach((v,i)=>odv.setBigUint64(i*8,v,true));out.set(new Uint8Array(odv.buffer,0,outLen));return out;}
+    function sealSecretBase64(secretStr,ghPK){if(!window.nacl)throw new Error("NaCl not loaded");const rPK=Uint8Array.from(atob(ghPK),c=>c.charCodeAt(0)),msg=new TextEncoder().encode(secretStr),ep=nacl.box.keyPair(),nIn=new Uint8Array(ep.publicKey.length+rPK.length);nIn.set(ep.publicKey,0);nIn.set(rPK,ep.publicKey.length);const box=nacl.box(msg,blake2b(nIn,24),rPK,ep.secretKey),s=new Uint8Array(ep.publicKey.length+box.length);s.set(ep.publicKey,0);s.set(box,ep.publicKey.length);let out="";s.forEach(b=>{out+=String.fromCharCode(b);});return btoa(out);}
 
-    function sealSecretBase64(secretStr, ghPublicKeyB64) {
-      if (!window.nacl) throw new Error("TweetNaCl failed to load.");
-      const recipientPK = Uint8Array.from(atob(ghPublicKeyB64), c => c.charCodeAt(0));
-      const msgBytes = new TextEncoder().encode(secretStr);
-      const ephem = nacl.box.keyPair();
-      const nonceIn = new Uint8Array(ephem.publicKey.length + recipientPK.length);
-      nonceIn.set(ephem.publicKey, 0); nonceIn.set(recipientPK, ephem.publicKey.length);
-      const boxed = nacl.box(msgBytes, blake2b(nonceIn, 24), recipientPK, ephem.secretKey);
-      const sealed = new Uint8Array(ephem.publicKey.length + boxed.length);
-      sealed.set(ephem.publicKey, 0); sealed.set(boxed, ephem.publicKey.length);
-      let s = ""; sealed.forEach(b => { s += String.fromCharCode(b); }); return btoa(s);
-    }
-
-    // ---------- GitHub API State ----------
+    // ---------- GitHub API ----------
     const savedRepo = localStorage.getItem("yt_autopilot_repo"), savedTok = localStorage.getItem("yt_autopilot_pat");
     if (savedRepo) $("ghRepo").value = savedRepo;
     if (savedTok) $("ghToken").value = savedTok;
 
-    let cachedHistory = { uploaded: [], last_niche_index: -1 };
-    let cachedNiches = null;
-    let videoFilter = "all";
+    let cachedHistory = { uploaded: [], last_niche_index: -1 }, cachedNiches = null;
+    const blobCache = {};
 
     function ghHeaders(extra = {}) {
       const tok = $("ghToken").value.trim(), h = { "Accept": "application/vnd.github+json", ...extra };
       if (tok) h["Authorization"] = `Bearer ${tok}`; return h;
     }
     async function ghFetch(path, opts = {}) {
-      const repo = $("ghRepo").value.trim();
-      const res = await fetch(`https://api.github.com/repos/${repo}${path}`, { ...opts, headers: ghHeaders(opts.headers || {}) });
-      if (!res.ok) throw new Error(`GitHub HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
+      const res = await fetch(`https://api.github.com/repos/${$("ghRepo").value.trim()}${path}`, { ...opts, headers: ghHeaders(opts.headers || {}) });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return res.status === 204 ? null : res.json();
     }
     async function readRepoFile(filePath) {
-      const data = await ghFetch(`/contents/${filePath}`);
-      return new TextDecoder().decode(Uint8Array.from(atob(data.content.replace(/\n/g, "")), c => c.charCodeAt(0)));
+      const d = await ghFetch(`/contents/${filePath}`);
+      return new TextDecoder().decode(Uint8Array.from(atob(d.content.replace(/\n/g, "")), c => c.charCodeAt(0)));
+    }
+    async function readRepoImageB64(filePath) {
+      if (!filePath) return "";
+      if (blobCache[filePath]) return blobCache[filePath];
+      const d = await ghFetch(`/contents/${filePath}`);
+      const url = `data:image/jpeg;base64,${d.content.replace(/\n/g, "")}`;
+      blobCache[filePath] = url;
+      return url;
     }
 
     async function connectGitHub() {
@@ -836,57 +595,48 @@
       if (!repo) return;
       localStorage.setItem("yt_autopilot_repo", repo);
       if (tok) localStorage.setItem("yt_autopilot_pat", tok);
-      $("ghStatus").textContent = "Connecting to GitHub API...";
       try {
         const info = await ghFetch("");
-        $("connPill").innerHTML = `<span class="pulse"></span> ${info.full_name} (${info.private ? "private" : "public"})`;
-        $("repoHealthBadge").textContent = "Connected"; $("repoHealthBadge").className = "badge b-ok";
-        $("ghStatus").textContent = `Connected to ${info.full_name}. Synced history, niches, logs, and live workflow telemetry.`;
+        $("connBadge").textContent = info.private ? "Connected (Private)" : "Connected";
+        $("connBadge").className = "badge b-ok";
+        $("ghStatus").textContent = `Connected to ${info.full_name}.`;
         showToast(`Connected to ${info.full_name}`);
         await refreshCloudState();
       } catch (err) {
-        $("repoHealthBadge").textContent = "Error"; $("repoHealthBadge").className = "badge b-bad";
+        $("connBadge").textContent = "Auth Error";
         $("ghStatus").textContent = err.message;
-        showToast(err.message, "bad");
+        showToast("Connection failed", "bad");
       }
     }
-
-    function clearGitHub() {
-      localStorage.removeItem("yt_autopilot_pat"); $("ghToken").value = "";
-      $("connPill").textContent = "GitHub: Offline";
-      $("repoHealthBadge").textContent = "Disconnected"; $("repoHealthBadge").className = "badge b-info";
-      showToast("PAT cleared", "warn");
-    }
+    function clearGitHub() { localStorage.removeItem("yt_autopilot_pat"); $("ghToken").value = ""; $("connBadge").textContent = "Offline"; $("connBadge").className = "badge b-info"; }
 
     async function refreshCloudState() {
       try {
         cachedHistory = JSON.parse(await readRepoFile("state/history.json"));
         const list = (cachedHistory.uploaded || []).slice().reverse();
-        $("kpiUploads").textContent = String(list.length);
-        $("kpiLastTopic").textContent = list[0]?.title ? `Latest: ${list[0].title.slice(0, 30)}...` : "Ready";
-        renderVideosGrid();
-      } catch (e) {}
+        $("tallCount").textContent = String(list.length);
+        $("videoSelect").innerHTML = list.map((v, i) => `<option value="${i}">${esc(v.date)} · ${esc((v.title||v.topic).slice(0,34))}</option>`).join("") || '<option value="">No videos yet</option>';
+        await renderSelectedVideo();
+      } catch (_) {}
 
       try {
         cachedNiches = JSON.parse(await readRepoFile("niches.json"));
         const order = cachedNiches.rotation_order || [];
         const nextIdx = (Number(cachedHistory.last_niche_index ?? -1) + 1) % Math.max(1, order.length);
-        $("kpiNextNiche").textContent = order[nextIdx] || "—";
-        renderUpcomingQueue();
+        $("tallNiche").textContent = order[nextIdx] || "—";
       } catch (_) {}
 
       try {
         const mh = JSON.parse(await readRepoFile("state/model_health.json"));
         if (mh.results?.length) {
-          renderModelTable(mh.results.map(r => ({ ...r, source: "Cloud Runner" })));
-          updateHealthKPIs(mh.results);
+          $("modelHealthBox").textContent = mh.results.map(r => `[${r.status.toUpperCase()}] ${r.slot}/${r.model} (${r.latency_ms}ms) -> ${r.detail}`).join("\n");
         }
       } catch (_) {}
 
       try {
         const files = await ghFetch("/contents/logs");
         const mds = (Array.isArray(files) ? files : []).filter(f => f.name.endsWith(".md")).sort((a,b) => b.name.localeCompare(a.name));
-        $("logFileSelect").innerHTML = mds.map(f => `<option value="${f.name}">${f.name}</option>`).join("") || '<option value="">No logs yet</option>';
+        $("logFileSelect").innerHTML = mds.map(f => `<option value="${f.name}">${f.name}</option>`).join("") || '<option value="">No logs</option>';
         if (mds.length) await loadSelectedLog();
       } catch (_) {}
 
@@ -896,293 +646,209 @@
     async function loadSelectedLog() {
       const name = $("logFileSelect").value;
       if (!name) return;
-      try { $("latestLogBox").textContent = await readRepoFile(`logs/${name}`); }
-      catch (err) { $("latestLogBox").textContent = err.message; }
+      try { $("latestLogBox").textContent = await readRepoFile(`logs/${name}`); } catch (e) { $("latestLogBox").textContent = e.message; }
     }
 
-    // ---------- Videos & Upcoming Queue Inspector ----------
-    function filterVideos(mode, chip) {
-      videoFilter = mode;
-      document.querySelectorAll("#pane-videos .chip").forEach(c => c.classList.remove("on"));
-      if (chip) chip.classList.add("on");
-      renderVideosGrid();
-    }
+    async function renderSelectedVideo() {
+      const list = (cachedHistory.uploaded || []).slice().reverse();
+      const idx = Number($("videoSelect").value || 0);
+      const v = list[idx];
+      if (!v) return;
+      const qa = v.qa_metrics || {};
+      const resLabel = qa.resolution_actual || (v.resolution ? v.resolution.toUpperCase() : "2K / HD");
+      const prevUrl = v.preview_img ? await readRepoImageB64(v.preview_img).catch(() => "") : "";
+      const sheetUrl = v.sheet_img ? await readRepoImageB64(v.sheet_img).catch(() => "") : "";
 
-    function esc(s) { return String(s || "").replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c])); }
-
-    function renderVideosGrid() {
-      const all = (cachedHistory.uploaded || []).slice().reverse();
-      const filtered = videoFilter === "all" ? all : all.filter(v => (v.privacy || "private") === videoFilter);
-      if (!filtered.length) {
-        $("videosGrid").innerHTML = `<div class="vid-card"><div class="vid-desc">No videos match filter "${videoFilter}".</div></div>`;
-        return;
-      }
-      $("videosGrid").innerHTML = filtered.map(v => {
-        const statusCls = v.privacy === "public" ? "b-ok" : v.privacy === "scheduled" ? "b-info" : "b-warn";
-        const schedLabel = v.publish_at_ist ? `Drop: ${v.publish_at_ist}` : (v.publish_at ? `Drop UTC: ${v.publish_at}` : (v.date || "Uploaded"));
-        const tagsHtml = (v.seo_keywords || []).slice(0, 10).map(k => `<span class="kw-pill">${esc(k)}</span>`).join("");
-        const hashHtml = (v.seo_hashtags || []).map(h => `<span class="kw-pill" style="color:var(--g-cyan);">${esc(h)}</span>`).join("");
-        const linesHtml = (v.lines || []).length ? `<details style="margin-top:4px;"><summary style="cursor:pointer; font-size:0.78rem; color:var(--g-cyan);">View ${v.lines.length}-line spoken script</summary><div class="vid-desc" style="margin-top:6px;">${v.lines.map((l, i) => `${i+1}. ${esc(l)}`).join("\n")}</div></details>` : "";
-        return `<div class="vid-card">
-          <div class="head" style="margin-bottom:4px;">
-            <span class="badge ${statusCls}">${esc(v.privacy || "private")}</span>
-            <span class="badge b-info">${esc(v.niche || "-")} · cat:${esc(v.category_id || "27")}</span>
-          </div>
-          <div style="font-size:1.02rem; font-weight:700;">${esc(v.title || v.topic)}</div>
-          <div style="font-size:0.78rem; color:var(--g-mint); font-weight:600;">${esc(schedLabel)}</div>
-          <div class="vid-desc">${esc(v.description || `Topic: ${v.topic}`)}</div>
-          ${hashHtml ? `<div class="tag-cloud">${hashHtml}</div>` : ""}
-          ${tagsHtml ? `<div class="tag-cloud">${tagsHtml}</div>` : ""}
-          ${linesHtml}
-          <div class="btn-row" style="margin-top:4px;">
-            ${v.video_id ? `<a class="btn btn-gemini" style="padding:7px 13px; font-size:0.78rem;" href="https://youtube.com/shorts/${esc(v.video_id)}" target="_blank" rel="noreferrer">YouTube (${esc(v.video_id)})</a>` : ""}
-            ${v.drive_url ? `<a class="btn btn-mint" style="padding:7px 13px; font-size:0.78rem;" href="${esc(v.drive_url)}" target="_blank" rel="noreferrer">Google Drive</a>` : ""}
-            ${v.log_file ? `<button class="btn" style="padding:7px 13px; font-size:0.78rem;" onclick="openSpecificLog('${esc(v.log_file)}')">Open Daily Log</button>` : ""}
-          </div>
-        </div>`;
-      }).join("");
-    }
-
-    function openSpecificLog(name) {
-      $("logFileSelect").value = name;
-      loadSelectedLog();
-      switchTab("command", document.querySelectorAll(".dock-btn")[0]);
-    }
-
-    function renderUpcomingQueue() {
-      if (!cachedNiches) return;
-      const doneText = (cachedHistory.uploaded || []).map(x => `${x.topic} ${x.title}`.toLowerCase()).join(" | ");
-      const items = [];
-      for (const nKey of (cachedNiches.rotation_order || [])) {
-        const nd = cachedNiches.niches[nKey];
-        for (const t of (nd?.starter_topics || [])) {
-          const words = t.toLowerCase().split(/\W+/).filter(w => w.length > 4);
-          const seen = words.length && words.filter(w => doneText.includes(w)).length / words.length >= 0.65;
-          if (!seen) items.push({ niche: nKey, topic: t, cat: nd.category_id || "27" });
-        }
-      }
-      $("queueCount").textContent = `${items.length} Queued`;
-      $("upcomingQueueGrid").innerHTML = items.slice(0, 8).map(it => `
-        <div class="idea-card">
-          <div class="head" style="margin-bottom:0;"><span class="badge b-info">${esc(it.niche)} · cat:${esc(it.cat)}</span></div>
-          <div style="font-weight:650;">${esc(it.topic)}</div>
-          <button class="btn btn-gemini" style="padding:7px 12px; font-size:0.78rem;" onclick="triggerAutopilotNow('${esc(it.niche)}','${esc(it.topic).replace(/'/g,"\\'")}', 'scheduled', '2k')">Make &amp; Schedule This Now</button>
+      $("videoInspectorBody").innerHTML = `
+        <div class="row-between">
+          <div style="font-size:1.04rem; font-weight:720;">${esc(v.title || v.topic)}</div>
+          <span class="badge b-ok">${esc(v.privacy || "private")}${v.publish_at_ist ? " · " + esc(v.publish_at_ist) : ""}</span>
         </div>
-      `).join("") || '<div class="vid-card"><div class="vid-desc">Starter pool finished—autopilot will auto-generate fresh AI topics on next run!</div></div>';
+        ${(prevUrl || sheetUrl) ? `
+          <div class="media-row">
+            ${prevUrl ? `<img class="thumb-img" src="${prevUrl}" alt="Thumbnail" onclick="openLightbox(this.src)" />` : ""}
+            ${sheetUrl ? `<img class="sheet-img" src="${sheetUrl}" alt="QA Contact Sheet" title="Click to zoom full QA contact sheet" onclick="openLightbox(this.src)" />` : `<div class="sub">Contact sheet auto-attaches on next run.</div>`}
+          </div>
+        ` : `<div class="sub" style="font-size:0.78rem;">QA visual sheet auto-commits for every new Short produced after caching upgrade.</div>`}
+        <div class="spec-grid">
+          <div class="spec-box"><div class="spec-k">Resolution</div><div class="spec-v">${esc(resLabel)}</div></div>
+          <div class="spec-box"><div class="spec-k">Duration</div><div class="spec-v">${qa.duration_sec ? qa.duration_sec + "s" : "-"} (${qa.frames || "-"}f)</div></div>
+          <div class="spec-box"><div class="spec-k">Audio LUFS</div><div class="spec-v">${qa.lufs ?? "-15.0"} LUFS</div></div>
+          <div class="spec-box"><div class="spec-k">Category</div><div class="spec-v">${esc(v.niche)} (cat:${esc(v.category_id || "27")})</div></div>
+        </div>
+        <div style="font-size:0.81rem; color:var(--ink-soft); line-height:1.48; white-space:pre-wrap;">${esc(v.description || "Topic: " + v.topic)}</div>
+        ${(v.seo_hashtags || []).length ? `<div class="kw-row">${v.seo_hashtags.map(h => `<span class="kw" style="color:var(--blue);">${esc(h)}</span>`).join("")}</div>` : ""}
+        ${(v.seo_keywords || []).length ? `<div class="kw-row">${v.seo_keywords.slice(0, 12).map(k => `<span class="kw">${esc(k)}</span>`).join("")}</div>` : ""}
+        ${(v.lines || []).length ? `<details><summary style="cursor:pointer; font-size:0.78rem; color:var(--blue);">View ${v.lines.length}-line spoken script &amp; Critic (${v.critic_scores?.hook ?? "-"}/${v.critic_scores?.pacing ?? "-"}/${v.critic_scores?.payoff ?? "-"})</summary><div class="sub" style="margin-top:6px; white-space:pre-wrap;">${v.lines.map((l,i)=>`${i+1}. ${esc(l)}`).join("\n")}</div></details>` : ""}
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          ${v.video_id ? `<a class="btn blue" href="https://youtube.com/shorts/${esc(v.video_id)}" target="_blank" rel="noreferrer">Open Short (${esc(v.video_id)})</a>` : ""}
+          ${v.drive_url ? `<a class="btn ok" href="${esc(v.drive_url)}" target="_blank" rel="noreferrer">Google Drive Folder</a>` : ""}
+          ${v.log_file ? `<button class="btn" onclick="$('logFileSelect').value='${esc(v.log_file)}'; loadSelectedLog(); openDrawer('logs');">Full Log</button>` : ""}
+        </div>
+      `;
     }
 
-    // ---------- 1-Click Viral Idea Searcher ----------
-    async function searchIdeasOneClick() {
-      const targetNiche = $("studioNiche").value;
-      $("ideaBadge").textContent = "Searching...";
-      const grid = $("ideaCardsGrid");
-      grid.innerHTML = '<div class="idea-card"><div class="vid-desc">Searching fresh non-duplicate ideas...</div></div>';
-      const gKey = parseKeys($("kGemini").value)[0];
+    function openLightbox(src) { $("lightboxImg").src = src; $("lightbox").classList.add("open"); }
+
+    // ---------- Live Cloud Progress Monitor ----------
+    async function syncLiveWorkflowStatus() {
+      try {
+        const runs = await ghFetch("/actions/workflows/daily-shorts.yml/runs?per_page=1");
+        const r = runs.workflow_runs?.[0];
+        if (!r) return;
+        const jobs = await ghFetch(`/actions/runs/${r.id}/jobs`);
+        const steps = jobs.jobs?.[0]?.steps || [];
+        const map = { "st-setup":"pending", "st-research":"pending", "st-ai":"pending", "st-audio":"pending", "st-render":"pending", "st-upload":"pending" };
+        let pct = 0;
+
+        const runStep = steps.find(s => s.name.toLowerCase().includes("run youtube shorts"));
+        const setupDone = steps.filter(s => /setup|checkout|cache|install/i.test(s.name) && s.conclusion === "success").length >= 4;
+        if (setupDone) { map["st-setup"] = "done"; pct = 18; }
+        else if (r.status === "in_progress") { map["st-setup"] = "run"; pct = 10; }
+
+        if (runStep) {
+          if (runStep.conclusion === "success") {
+            ["st-research","st-ai","st-audio","st-render","st-upload"].forEach(k => map[k] = "done");
+            pct = 100;
+          } else if (runStep.conclusion === "failure") {
+            map["st-render"] = "fail"; pct = 0;
+          } else if (runStep.status === "in_progress") {
+            const elapsedSec = Math.max(1, (Date.now() - Date.parse(runStep.startedAt)) / 1000);
+            if (elapsedSec < 12) { map["st-research"] = "run"; pct = 26; }
+            else if (elapsedSec < 32) { map["st-research"] = "done"; map["st-ai"] = "run"; pct = 36; }
+            else if (elapsedSec < 62) { map["st-research"] = "done"; map["st-ai"] = "done"; map["st-audio"] = "run"; pct = 46; }
+            else {
+              map["st-research"] = "done"; map["st-ai"] = "done"; map["st-audio"] = "done"; map["st-render"] = "run";
+              pct = Math.min(94, 48 + Math.round(((elapsedSec - 62) / 680) * 46));
+            }
+          }
+        }
+        Object.entries(map).forEach(([id, st]) => { $(id).className = "st-pill" + (st === "done" ? " done" : st === "run" ? " run" : st === "fail" ? " fail" : ""); });
+
+        if (r.status === "completed") {
+          setProgress(r.conclusion === "success" ? 100 : pct, `Last Run #${r.run_number}: ${r.conclusion}`);
+          $("heroCurrentAction").textContent = `Last Run #${r.run_number} (${r.conclusion}) · Ready for next scheduled build (10:30 AM & 5:30 PM IST)`;
+        } else {
+          setProgress(pct, `Run #${r.run_number} Active`);
+          $("heroCurrentAction").textContent = `Currently Building Run #${r.run_number} on Ubuntu Cloud (${pct}%)...`;
+        }
+      } catch (_) {}
+    }
+
+    // ---------- 1-Click Search Ideas & Launch ----------
+    async function searchIdeasNow() {
+      const q = $("quickIdeaInput").value.trim();
+      const drawer = $("ideaResultsDrawer");
+      drawer.classList.add("open");
+      $("ideaGrid").innerHTML = '<div class="spec-box"><div class="sub">Searching fresh viral topics...</div></div>';
+      const gKey = ($("kGemini").value || "").split(/[\n,;]+/).map(s=>s.trim()).filter(Boolean)[0];
       const ideas = [];
 
       if (gKey) {
         try {
-          const used = (cachedHistory.uploaded || []).map(u => u.topic || u.title).slice(-25);
-          const prompt = `Generate 6 specific, true, viral YouTube Shorts story ideas (${targetNiche || "mixed across hidden_business, bizarre_history, mindblowing_science, tech_gaming_fails"}). Exclude anything similar to: ${JSON.stringify(used)}. Return strict JSON: {"ideas":[{"niche":"...","topic":"...","hook":"..."}]}`;
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent?key=${encodeURIComponent(gKey)}`, {
-            method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.9 } })
+          const used = (cachedHistory.uploaded || []).map(x => x.topic || x.title).slice(-25);
+          const prompt = `Generate 6 viral YouTube Shorts story ideas ${q ? `about "${q}"` : "across business, weird history, science, tech fails"}. Exclude anything similar to: ${JSON.stringify(used)}. Return strict JSON: {"ideas":[{"niche":"hidden_business|bizarre_history|mindblowing_science|tech_gaming_fails","topic":"...","why":"..."}]}`;
+          const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent?key=${encodeURIComponent(gKey)}`, {
+            method:"POST", headers:{"Content-Type":"application/json"},
+            body: JSON.stringify({ contents:[{role:"user",parts:[{text:prompt}]}], generationConfig:{responseMimeType:"application/json",temperature:0.9} })
           });
-          if (res.ok) {
-            const j = await res.json();
-            const txt = j?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
-            const parsed = JSON.parse(txt);
-            (parsed.ideas || []).forEach(x => ideas.push({ niche: x.niche || targetNiche || "bizarre_history", topic: x.topic, hook: x.hook || "AI researched viral idea" }));
+          if (r.ok) {
+            const parsed = JSON.parse((await r.json())?.candidates?.[0]?.content?.parts?.[0]?.text || "{}");
+            (parsed.ideas || []).forEach(x => ideas.push(x));
           }
         } catch (_) {}
       }
-
       if (!ideas.length && cachedNiches) {
-        for (const nKey of (targetNiche ? [targetNiche] : (cachedNiches.rotation_order || []))) {
-          const nd = cachedNiches.niches[nKey];
-          for (const t of (nd?.starter_topics || []).slice(0, 2)) {
-            ideas.push({ niche: nKey, topic: t, hook: nd.label });
+        for (const nKey of (cachedNiches.rotation_order || [])) {
+          for (const t of (cachedNiches.niches[nKey]?.starter_topics || []).slice(0, 2)) {
+            if (!q || t.toLowerCase().includes(q.toLowerCase())) ideas.push({ niche: nKey, topic: t, why: cachedNiches.niches[nKey].label });
           }
         }
       }
-
       if (!ideas.length) {
         ideas.push(
-          { niche: "hidden_business", topic: "Why IKEA Makes You Walk Through a Deliberate Maze", hook: "Hidden Business & Pricing Psychology" },
-          { niche: "bizarre_history", topic: "The Day Pepsi Briefly Owned the Sixth Largest Navy on Earth", hook: "Bizarre True History" },
-          { niche: "mindblowing_science", topic: "Why Your Brain Deletes Forty Minutes of Vision Every Day", hook: "Counterintuitive Science" },
-          { niche: "tech_gaming_fails", topic: "How Toy Story 2 Was Almost Deleted Forever by One Command", hook: "Infamous Tech Disaster" }
+          { niche: "hidden_business", topic: "Why IKEA Makes You Walk Through a Deliberate Maze", why: "Pricing & store psychology" },
+          { niche: "bizarre_history", topic: "The Day Pepsi Briefly Owned the Sixth Largest Navy on Earth", why: "Bizarre true history" },
+          { niche: "mindblowing_science", topic: "Why Your Brain Deletes Forty Minutes of Vision Every Day", why: "Everyday mind-blower" }
         );
       }
 
-      $("ideaBadge").textContent = `${ideas.length} Ready`;
-      grid.innerHTML = ideas.slice(0, 6).map(it => `
-        <div class="idea-card">
-          <div class="head" style="margin-bottom:0;"><span class="badge b-info">${esc(it.niche)}</span></div>
-          <div style="font-size:0.96rem; font-weight:700;">${esc(it.topic)}</div>
-          <div class="vid-desc">${esc(it.hook)}</div>
-          <button class="btn btn-gemini" style="padding:8px 14px; font-size:0.8rem;" onclick="launchIdeaCard('${esc(it.niche)}', '${esc(it.topic).replace(/'/g, "\\'")}')">Make &amp; Schedule Live</button>
+      $("ideaGrid").innerHTML = ideas.slice(0, 6).map(it => `
+        <div class="spec-box" style="padding:13px; display:grid; gap:8px; align-content:space-between;">
+          <span class="badge b-info">${esc(it.niche)}</span>
+          <div style="font-weight:680; font-size:0.9rem;">${esc(it.topic)}</div>
+          <div class="sub" style="font-size:0.75rem;">${esc(it.why || "")}</div>
+          <button class="btn solid" style="padding:7px 12px; font-size:0.76rem;" onclick="closeDrawer('ideaResultsDrawer'); triggerAutopilotNow('${esc(it.niche)}','${esc(it.topic).replace(/'/g,"\\'")}','scheduled',$('quickRes').value)">Make &amp; Schedule</button>
         </div>
       `).join("");
-      showToast(`Found ${ideas.length} fresh ideas`);
     }
 
-    function launchIdeaCard(niche, topic) {
-      triggerAutopilotNow(niche, topic, $("studioPrivacy").value, $("studioScale").value);
-      switchTab("command", document.querySelectorAll(".dock-btn")[0]);
-    }
-    function launchCustomIdea() {
-      const t = $("studioTopicInput").value.trim();
-      triggerAutopilotNow($("studioNiche").value, t, $("studioPrivacy").value, $("studioScale").value);
-      switchTab("command", document.querySelectorAll(".dock-btn")[0]);
-    }
-
-    // ---------- Live GitHub Actions Pipeline Sync ----------
-    function mapStepsToPipeline(steps) {
-      const nodes = {
-        "st-setup": "pending", "st-research": "pending", "st-ai": "pending",
-        "st-audio": "pending", "st-render": "pending", "st-upload": "pending"
-      };
-      for (const s of (steps || [])) {
-        const n = s.name.toLowerCase();
-        const st = s.conclusion === "success" ? "done" : s.conclusion === "failure" ? "fail" : s.status === "in_progress" ? "running" : "pending";
-        if (n.includes("install") || n.includes("setup") || n.includes("cache")) nodes["st-setup"] = st;
-        if (n.includes("run youtube shorts")) {
-          if (st === "done") { ["st-research","st-ai","st-audio","st-render","st-upload"].forEach(k => nodes[k] = "done"); }
-          else if (st === "running") { ["st-research","st-ai","st-audio","st-render"].forEach(k => nodes[k] = "running"); }
-          else if (st === "fail") { nodes["st-render"] = "fail"; }
-        }
-        if (n.includes("commit") && st === "done") nodes["st-upload"] = "done";
-      }
-      Object.entries(nodes).forEach(([id, cls]) => { $(id).className = `stage-node ${cls === "pending" ? "" : cls}`; });
-    }
-
-    async function syncLiveWorkflowStatus() {
-      try {
-        const runs = await ghFetch("/actions/workflows/daily-shorts.yml/runs?per_page=1");
-        const latest = (runs.workflow_runs || [])[0];
-        if (!latest) return;
-        $("liveRunBadge").textContent = `${latest.status} (${latest.conclusion || "active"})`;
-        $("liveRunBadge").className = "badge " + (latest.conclusion === "success" ? "b-ok" : latest.conclusion === "failure" ? "b-bad" : "b-info");
-        $("kpiCloudStatus").textContent = `Latest Run #${latest.run_number}: ${latest.conclusion || latest.status}`;
-        const jobs = await ghFetch(`/actions/runs/${latest.id}/jobs`);
-        if (jobs.jobs?.[0]) mapStepsToPipeline(jobs.jobs[0].steps);
-        $("runStatus").textContent = `Latest Cloud Run #${latest.run_number}: status=${latest.status} | result=${latest.conclusion || "running"} -> ${latest.html_url}`;
-      } catch (_) {}
+    function makeFromSearchBar() {
+      const topic = $("quickIdeaInput").value.trim();
+      triggerAutopilotNow("", topic, "scheduled", $("quickRes").value);
     }
 
     async function triggerAutopilotNow(niche, topic, privacy, resMode) {
-      if (!$("ghToken").value.trim()) { showToast("Connect your GitHub PAT in Command first", "warn"); return; }
-      $("runStatus").textContent = "Dispatching daily-shorts.yml on GitHub Actions...";
+      if (!$("ghToken").value.trim()) { openDrawer("connect"); showToast("Connect GitHub PAT first", "warn"); return; }
       try {
         await ghFetch("/actions/workflows/daily-shorts.yml/dispatches", {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ref: "main", inputs: { niche: niche || "", topic: topic || "", privacy: privacy || "scheduled", scale: "0.5", resolution: resMode || "2k" } })
+          body: JSON.stringify({ ref: "main", inputs: { niche: niche||"", topic: topic||"", privacy: privacy||"scheduled", scale: "0.5", resolution: resMode||"2k" } })
         });
-        showToast("Cloud Short started! Polling live steps...");
-        for (let i = 0; i < 45; i++) {
-          await new Promise(r => setTimeout(r, 8000));
+        showToast("Cloud production started!");
+        setProgress(12, "Queued on Ubuntu Cloud");
+        for (let i = 0; i < 65; i++) {
+          await new Promise(r => setTimeout(r, 12000));
           await syncLiveWorkflowStatus();
           const runs = await ghFetch("/actions/workflows/daily-shorts.yml/runs?per_page=1");
           if (runs.workflow_runs?.[0]?.status === "completed") { await refreshCloudState(); break; }
         }
-      } catch (err) { $("runStatus").textContent = err.message; showToast(err.message, "bad"); }
+      } catch (err) { showToast(err.message, "bad"); }
     }
 
-    // ---------- Key Vault, Encryption & Health Tester ----------
-    function updateHealthKPIs(rows) {
-      const ok = rows.filter(r => r.status === "ok").sort((a,b) => (a.latency_ms||99999)-(b.latency_ms||99999));
-      $("kpiWorkingCount").textContent = `${ok.length} verified working model${ok.length === 1 ? "" : "s"}`;
-      $("kpiFastestModel").textContent = ok[0] ? ok[0].model : "None verified";
-      $("testerBadge").textContent = `${ok.length} Healthy`;
-      $("testerBadge").className = ok.length ? "badge b-ok" : "badge b-warn";
-    }
-
-    function renderModelTable(rows) {
-      $("modelTableBody").innerHTML = rows.map(r => {
-        const cls = r.status === "ok" ? "b-ok" : (r.status === "cors" || r.status === "overloaded" ? "b-warn" : "b-bad");
-        const pct = r.latency_ms ? Math.max(8, Math.min(100, Math.round(100 - (r.latency_ms / 5000) * 100))) : 0;
-        const bar = r.status === "ok" ? "linear-gradient(90deg, var(--g-mint), var(--g-cyan))" : "linear-gradient(90deg, var(--g-amber), var(--g-rose))";
-        return `<tr><td>${esc(r.source||"Browser")}</td><td><code>${esc(r.slot)}</code></td><td><code>${esc(r.model)}</code></td><td><span class="badge ${cls}">${esc(r.status)}</span></td><td><div class="lat-wrap"><div class="lat-track"><div class="lat-bar" style="width:${pct}%; background:${bar};"></div></div><span>${r.latency_ms ? `${r.latency_ms}ms` : "-"}</span></div></td><td>${esc(r.detail)}</td></tr>`;
-      }).join("");
-    }
-
+    // ---------- Key Vault & Model Tests ----------
+    const parseKeys = t => t.split(/[\n,;]+/).map(s=>s.trim()).filter(Boolean);
     async function saveAllSecretsToGitHub() {
       if (!$("ghToken").value.trim()) { showToast("Connect GitHub PAT first", "warn"); return; }
       const pairs = [["GEMINI_KEYS",$("kGemini").value.trim()],["GROQ_KEYS",$("kGroq").value.trim()],["NVIDIA_KEYS",$("kNvidia").value.trim()],["OPENROUTER_KEYS",$("kOpenrouter").value.trim()],["OPENAI_KEYS",$("kOpenai").value.trim()],["DISCORD_WEBHOOK_URL",$("kDiscord").value.trim()]].filter(([,v])=>v);
-      if (!pairs.length) { showToast("Paste at least one key first", "warn"); return; }
+      if (!pairs.length) { showToast("Paste at least one key", "warn"); return; }
       try {
         const pk = await ghFetch("/actions/secrets/public-key");
         for (const [name, val] of pairs) {
-          await ghFetch(`/actions/secrets/${name}`, {
-            method: "PUT", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ encrypted_value: sealSecretBase64(val, pk.key), key_id: pk.key_id })
-          });
+          await ghFetch(`/actions/secrets/${name}`, { method:"PUT", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ encrypted_value: sealSecretBase64(val, pk.key), key_id: pk.key_id }) });
         }
-        $("keyTestStatus").textContent = `Encrypted & saved ${pairs.map(p=>p[0]).join(", ")} into GitHub Secrets!`;
-        showToast("Secrets encrypted & synced");
-      } catch (err) { $("keyTestStatus").textContent = err.message; showToast(err.message, "bad"); }
-    }
-
-    async function probeGeminiKey(key, slot, rows) {
-      const lr = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
-      if (!lr.ok) { rows.push({ source:"Browser", slot, model:"*", status:"auth_error", latency_ms:0, detail:`HTTP ${lr.status}` }); return; }
-      const disc = ((await lr.json()).models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes("generateContent")).map(m=>m.name.replace("models/","")).filter(n=>/flash|pro|gemma/i.test(n)&&!/embedding|tts|imagen|veo|audio|vision/i.test(n));
-      const pri = ["gemini-3.5-flash-lite","gemini-3-flash-preview","gemini-flash-lite-latest","gemini-flash-latest"];
-      for (const model of [...pri.filter(m=>disc.includes(m)), ...disc.filter(m=>!pri.includes(m))].slice(0,5)) {
-        const t0 = performance.now();
-        try {
-          const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
-            method:"POST", headers:{"Content-Type":"application/json"},
-            body: JSON.stringify({ contents:[{role:"user",parts:[{text:'Reply JSON: {"ok":true}'}]}], generationConfig:{responseMimeType:"application/json",temperature:0} })
-          });
-          const ms = Math.round(performance.now() - t0);
-          if (r.ok) rows.push({ source:"Browser", slot, model, status:"ok", latency_ms:ms, detail:"Verified live JSON" });
-          else rows.push({ source:"Browser", slot, model, status: r.status===404?"deprecated":r.status===429?"quota":r.status===503?"overloaded":"error", latency_ms:ms, detail:`HTTP ${r.status}` });
-        } catch (e) { rows.push({ source:"Browser", slot, model, status:"error", latency_ms:Math.round(performance.now()-t0), detail:e.message }); }
-      }
-    }
-
-    async function probeOpenAICompat(provider, baseUrl, key, defaults, slot, rows) {
-      let model = defaults[0]; const t0 = performance.now();
-      try {
-        const cr = await fetch(`${baseUrl}/chat/completions`, {
-          method:"POST", headers:{ Authorization:`Bearer ${key}`, "Content-Type":"application/json" },
-          body: JSON.stringify({ model, messages:[{role:"user",content:'Reply JSON {"ok":true}'}], temperature:0, max_tokens:20 })
-        });
-        const ms = Math.round(performance.now() - t0);
-        if (cr.ok) rows.push({ source:"Browser", slot, model, status:"ok", latency_ms:ms, detail:"Verified live completion" });
-        else rows.push({ source:"Browser", slot, model, status:cr.status===429?"quota":"error", latency_ms:ms, detail:`HTTP ${cr.status}` });
-      } catch (_) {
-        rows.push({ source:"Browser", slot, model, status:"cors", latency_ms:Math.round(performance.now()-t0), detail:"Browser CORS blocked — save to GitHub Secrets & click Run Cloud Healthcheck" });
-      }
+        $("modelHealthBox").textContent = `Encrypted & saved: ${pairs.map(p=>p[0]).join(", ")}`;
+        showToast("Secrets saved to GitHub");
+      } catch (err) { showToast(err.message, "bad"); }
     }
 
     async function testPastedKeysInBrowser() {
-      const g=parseKeys($("kGemini").value), gr=parseKeys($("kGroq").value), nv=parseKeys($("kNvidia").value), or=parseKeys($("kOpenrouter").value), oa=parseKeys($("kOpenai").value);
-      if (!(g.length+gr.length+nv.length+or.length+oa.length)) { showToast("Paste at least one key first", "warn"); return; }
-      const rows = []; $("testerBadge").textContent = "Probing...";
-      for (let i=0;i<g.length;i++) await probeGeminiKey(g[i],`gemini#${i+1}`,rows);
-      for (let i=0;i<gr.length;i++) await probeOpenAICompat("groq","https://api.groq.com/openai/v1",gr[i],["llama-3.3-70b-versatile"],`groq#${i+1}`,rows);
-      for (let i=0;i<or.length;i++) await probeOpenAICompat("openrouter","https://openrouter.ai/api/v1",or[i],["google/gemini-2.0-flash-exp:free"],`openrouter#${i+1}`,rows);
-      for (let i=0;i<nv.length;i++) await probeOpenAICompat("nvidia","https://integrate.api.nvidia.com/v1",nv[i],["meta/llama-3.3-70b-instruct"],`nvidia#${i+1}`,rows);
-      for (let i=0;i<oa.length;i++) await probeOpenAICompat("openai","https://api.openai.com/v1",oa[i],["gpt-4o-mini"],`openai#${i+1}`,rows);
-      renderModelTable(rows); updateHealthKPIs(rows);
-      $("keyTestStatus").textContent = `Tested ${rows.length} model route(s).`;
+      const lines = []; const gKeys = parseKeys($("kGemini").value);
+      if (!gKeys.length && !parseKeys($("kGroq").value).length && !parseKeys($("kOpenrouter").value).length) {
+        $("modelHealthBox").textContent = "Paste keys above first (note: NVIDIA NIM requires Cloud Healthcheck due to CORS)."; return;
+      }
+      $("modelHealthBox").textContent = "Probing keys live...";
+      for (let i = 0; i < gKeys.length; i++) {
+        for (const m of ["gemini-3.5-flash-lite", "gemini-3-flash-preview", "gemini-flash-lite-latest"]) {
+          const t0 = performance.now();
+          const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(gKeys[i])}`, {
+            method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ contents:[{role:"user",parts:[{text:'Reply JSON {"ok":true}'}]}], generationConfig:{responseMimeType:"application/json"} })
+          }).catch(() => null);
+          lines.push(`[${r?.ok ? "OK" : "ERR " + (r?.status||"net")}] gemini#${i+1}/${m} (${Math.round(performance.now()-t0)}ms)`);
+        }
+      }
+      $("modelHealthBox").textContent = lines.join("\n") || "Use Run Cloud Healthcheck to probe Groq/NVIDIA/OpenRouter.";
     }
 
     async function triggerModelHealthWorkflow() {
       if (!$("ghToken").value.trim()) { showToast("Connect GitHub PAT first", "warn"); return; }
-      try {
-        await ghFetch("/actions/workflows/test-models.yml/dispatches", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ref:"main"}) });
-        showToast("Cloud healthcheck running...");
-        $("keyTestStatus").textContent = "Cloud model healthcheck started on GitHub Actions (~20s)...";
-        for (let i=0;i<15;i++) {
-          await new Promise(r=>setTimeout(r,6000));
-          const runs = await ghFetch("/actions/workflows/test-models.yml/runs?per_page=1");
-          if (runs.workflow_runs?.[0]?.status === "completed") { await refreshCloudState(); $("keyTestStatus").textContent = "Cloud model healthcheck complete!"; break; }
-        }
-      } catch (err) { $("keyTestStatus").textContent = err.message; showToast(err.message, "bad"); }
+      await ghFetch("/actions/workflows/test-models.yml/dispatches", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ref:"main"}) });
+      $("modelHealthBox").textContent = "Cloud model test queued (~20s)...";
+      for (let i = 0; i < 12; i++) {
+        await new Promise(r=>setTimeout(r,6000));
+        const runs = await ghFetch("/actions/workflows/test-models.yml/runs?per_page=1");
+        if (runs.workflow_runs?.[0]?.status === "completed") { await refreshCloudState(); break; }
+      }
     }
 
     if (savedRepo && savedTok) connectGitHub();
