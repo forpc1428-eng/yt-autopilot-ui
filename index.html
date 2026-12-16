@@ -1,586 +1,1014 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>YT Autopilot — Apple Liquid Glass Control Center</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>YT Autopilot — Liquid Glass Studio</title>
+  <meta name="theme-color" content="#06070b" />
   <script src="https://cdn.jsdelivr.net/npm/tweetnacl@1.0.3/nacl-fast.min.js"></script>
   <style>
     :root {
-      --bg: #07080b;
-      --glass-fill: linear-gradient(155deg, rgba(255,255,255,0.095) 0%, rgba(255,255,255,0.032) 45%, rgba(255,255,255,0.075) 100%);
-      --glass-recessed: rgba(10, 11, 16, 0.72);
-      --ink: #f5f7fc;
-      --ink-soft: rgba(240, 244, 255, 0.76);
-      --ink-mute: rgba(208, 216, 234, 0.52);
-      --ok: #34d399;
-      --blue: #60a5fa;
+      --bg: #06070b;
+      --glass: rgba(24, 27, 34, 0.56);
+      --glass-strong: rgba(30, 34, 44, 0.72);
+      --glass-soft: rgba(255, 255, 255, 0.045);
+      --border: rgba(255, 255, 255, 0.14);
+      --border-soft: rgba(255, 255, 255, 0.08);
+      --ink: #f5f7fb;
+      --ink-dim: rgba(235, 240, 248, 0.64);
+      --ink-muted: rgba(235, 240, 248, 0.42);
+      --accent: #ffffff;
+      --emerald: #34d399;
+      --sky: #60a5fa;
       --amber: #fbbf24;
       --rose: #fb7185;
-      --spring: cubic-bezier(0.22, 1, 0.36, 1);
+      --radius-xl: 28px;
+      --radius-lg: 22px;
+      --radius-md: 16px;
+      --radius-pill: 999px;
+      --shadow-glass:
+        inset 1px 1px 0 rgba(255, 255, 255, 0.22),
+        inset -1px -1px 0 rgba(255, 255, 255, 0.05),
+        0 24px 54px rgba(0, 0, 0, 0.65);
     }
 
-    *, *::before, *::after { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      color: var(--ink);
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; min-height: 100%; background: var(--bg); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+    button, input, textarea, select { font-family: inherit; color: inherit; }
+
+    /* Ambient dark specular backdrop matching obsidian glass aesthetic */
+    .studio-bg {
+      position: fixed; inset: 0; z-index: -1; pointer-events: none;
       background:
-        radial-gradient(900px 520px at 14% 8%, rgba(255, 255, 255, 0.045), transparent 60%),
-        radial-gradient(760px 540px at 88% 82%, rgba(96, 165, 250, 0.06), transparent 60%),
-        linear-gradient(180deg, #06070a 0%, #0b0d12 50%, #060709 100%);
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
-      -webkit-font-smoothing: antialiased;
-      padding: 20px 16px 80px;
+        radial-gradient(62% 48% at 18% 8%, rgba(255, 255, 255, 0.075), transparent 65%),
+        radial-gradient(52% 45% at 85% 22%, rgba(148, 175, 225, 0.065), transparent 62%),
+        radial-gradient(60% 50% at 50% 96%, rgba(255, 255, 255, 0.045), transparent 65%),
+        linear-gradient(180deg, #090b10 0%, #050609 100%);
+    }
+    .studio-grid {
+      position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0.22;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+      background-size: 36px 36px;
+      mask-image: radial-gradient(circle at 50% 35%, black 20%, transparent 82%);
     }
 
-    .shell { max-width: 1120px; margin: 0 auto; display: grid; gap: 16px; }
-
-    /* Signature Apple Liquid Glass Surface: smoked translucent center + razor diagonal specular corner rim */
-    .lg {
+    /* Glass surfaces */
+    .glass {
       position: relative;
-      border-radius: 30px;
-      background: var(--glass-fill);
-      backdrop-filter: blur(42px) saturate(165%) brightness(1.06);
-      -webkit-backdrop-filter: blur(42px) saturate(165%) brightness(1.06);
+      background: linear-gradient(155deg, rgba(36, 40, 50, 0.62) 0%, rgba(16, 18, 24, 0.66) 100%);
+      backdrop-filter: blur(36px) saturate(145%);
+      -webkit-backdrop-filter: blur(36px) saturate(145%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-glass);
+    }
+    .glass-sub {
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.09);
+    }
+    .glass-pill {
+      position: relative;
+      background: linear-gradient(160deg, rgba(38, 42, 54, 0.68), rgba(18, 20, 27, 0.72));
+      backdrop-filter: blur(32px) saturate(150%);
+      -webkit-backdrop-filter: blur(32px) saturate(150%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: var(--radius-pill);
       box-shadow:
-        inset 0 1px 1px rgba(255,255,255,0.22),
-        inset 0 -1px 1px rgba(255,255,255,0.12),
-        0 26px 64px rgba(0, 0, 0, 0.68);
-      padding: 20px;
-      overflow: hidden;
-      transition: transform 0.28s var(--spring), box-shadow 0.28s var(--spring);
-    }
-    /* Dual-corner optical rim glint matching the uploaded reference image */
-    .lg::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      border-radius: inherit;
-      padding: 1.35px;
-      background: linear-gradient(
-        138deg,
-        rgba(255,255,255,0.68) 0%,
-        rgba(255,255,255,0.14) 22%,
-        rgba(255,255,255,0.03) 50%,
-        rgba(255,255,255,0.12) 78%,
-        rgba(255,255,255,0.62) 100%
-      );
-      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-      -webkit-mask-composite: xor;
-      mask-composite: exclude;
-      pointer-events: none;
+        inset 1px 1px 0 rgba(255, 255, 255, 0.26),
+        inset -1px -1px 0 rgba(255, 255, 255, 0.05),
+        0 14px 34px rgba(0, 0, 0, 0.52);
     }
 
-    .pill-lg { border-radius: 999px; }
+    /* Icons & typography */
+    .svg-ic { width: 18px; height: 18px; flex-shrink: 0; display: inline-block; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+    .svg-sm { width: 15px; height: 15px; }
+    .svg-lg { width: 22px; height: 22px; }
+    h1, h2, h3, p { margin: 0; }
+    .title-lg { font-size: clamp(1.22rem, 2.5vw, 1.55rem); font-weight: 700; letter-spacing: -0.025em; }
+    .title-md { font-size: 1.02rem; font-weight: 660; letter-spacing: -0.015em; }
+    .sub { font-size: 0.83rem; color: var(--ink-dim); line-height: 1.48; }
+    .micro { font-size: 0.72rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-muted); font-weight: 650; }
 
-    /* Dynamic Island Toast */
-    .island {
-      position: fixed; top: 14px; left: 50%; transform: translateX(-50%) translateY(-140%);
-      z-index: 120; display: flex; align-items: center; gap: 10px; padding: 10px 18px; border-radius: 999px;
-      background: rgba(14, 16, 22, 0.88); backdrop-filter: blur(28px);
-      border: 1px solid rgba(255,255,255,0.28);
-      box-shadow: 0 16px 42px rgba(0,0,0,0.75);
-      font-size: 0.84rem; font-weight: 580; opacity: 0; pointer-events: none;
-      transition: transform 0.4s var(--spring), opacity 0.25s;
-    }
-    .island.show { transform: translateX(-50%) translateY(0); opacity: 1; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 10px var(--ok); flex-shrink: 0; }
-    .dot.warn { background: var(--amber); box-shadow: 0 0 10px var(--amber); }
-    .dot.bad { background: var(--rose); box-shadow: 0 0 10px var(--rose); }
-
-    /* Apple Control Center Top Bento Row (exact geometry from uploaded image) */
-    .top-bento {
-      display: grid;
-      grid-template-columns: 96px 1fr 96px;
-      gap: 16px;
-      align-items: stretch;
-    }
-    @media (max-width: 780px) {
-      .top-bento { grid-template-columns: 1fr; }
-      .left-icons { flex-direction: row !important; }
-      .vert-meter { height: 90px !important; flex-direction: row !important; }
-      .meter-bars { flex-direction: row !important; width: 100%; height: auto !important; }
-      .m-seg { height: 22px !important; width: auto !important; flex: 1; }
-    }
-
-    .left-icons { display: flex; flex-direction: column; gap: 16px; }
-    .icon-tile {
-      flex: 1; min-height: 92px; padding: 0; border-radius: 26px; cursor: pointer;
-      display: grid; place-items: center; border: 0; color: var(--ink);
-    }
-    .icon-tile:hover { transform: translateY(-2px); }
-    .icon-tile:active { transform: scale(0.96); }
-    .icon-tile svg { width: 32px; height: 32px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; opacity: 0.92; }
-
-    /* Center Live Build Monitor Card */
-    .hero-monitor { display: grid; gap: 12px; align-content: space-between; min-height: 200px; }
-    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-    .title-lg { margin: 0; font-size: 1.24rem; font-weight: 680; letter-spacing: -0.02em; }
-    .sub { font-size: 0.83rem; color: var(--ink-soft); }
-
-    .prog-track {
-      height: 10px; border-radius: 999px; background: rgba(255,255,255,0.08);
-      border: 1px solid rgba(255,255,255,0.12); overflow: hidden;
-    }
-    .prog-fill {
-      height: 100%; width: 0%; border-radius: 999px;
-      background: linear-gradient(90deg, rgba(255,255,255,0.75), var(--blue), var(--ok));
-      transition: width 0.55s var(--spring);
-    }
-
-    .step-strip { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; }
-    @media (max-width: 680px) { .step-strip { grid-template-columns: repeat(3, 1fr); } }
-    .st-pill {
-      padding: 8px 9px; border-radius: 14px; text-align: center;
-      background: rgba(255,255,255,0.045); border: 1px solid rgba(255,255,255,0.1);
-      font-size: 0.72rem; font-weight: 600; color: var(--ink-mute);
-    }
-    .st-pill.done { background: rgba(52,211,153,0.14); border-color: rgba(52,211,153,0.4); color: #a7f3d0; }
-    .st-pill.run { background: rgba(96,165,250,0.2); border-color: rgba(147,197,253,0.65); color: #fff; }
-    .st-pill.fail { background: rgba(251,113,133,0.16); border-color: rgba(251,113,133,0.5); color: #fecdd3; }
-
-    /* Right Vertical Segmented Pill Meter (matching uploaded image right pill) */
-    .vert-meter {
-      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-      padding: 16px 14px; border-radius: 999px; gap: 10px;
-    }
-    .vert-meter svg { width: 22px; height: 22px; stroke: var(--ink); fill: none; stroke-width: 2; opacity: 0.9; }
-    .meter-bars { display: flex; flex-direction: column-reverse; gap: 6px; width: 100%; flex: 1; justify-content: center; }
-    .m-seg {
-      height: 8px; width: 100%; border-radius: 999px;
-      background: rgba(255,255,255,0.14);
-      transition: background 0.3s, box-shadow 0.3s;
-    }
-    .m-seg.lit { background: rgba(248, 250, 255, 0.9); box-shadow: 0 0 10px rgba(255,255,255,0.35); }
-    .meter-pct { font-size: 0.72rem; font-weight: 700; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
-
-    /* Middle Search & Launch Glass Pill (matching uploaded image middle bar) */
-    .search-pill {
-      display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 20px; border-radius: 999px;
-    }
-    .search-pill svg { width: 21px; height: 21px; stroke: var(--ink-soft); fill: none; stroke-width: 2; flex-shrink: 0; }
-    .search-pill input {
-      flex: 1; min-width: 0; border: 0; background: transparent; color: var(--ink);
-      font-size: 1rem; outline: none; font-family: inherit;
-    }
-    .search-pill input::placeholder { color: var(--ink-soft); opacity: 0.72; }
-
-    /* Bottom Control Bento Row (exact 3-part geometry from uploaded image) */
-    .bot-bento {
-      display: grid;
-      grid-template-columns: 1.15fr 92px 1fr;
-      gap: 16px;
-      align-items: stretch;
-    }
-    @media (max-width: 900px) { .bot-bento { grid-template-columns: 1fr; } }
-
-    .tall-status {
-      border-radius: 999px; padding: 20px 10px;
-      display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center;
-      gap: 12px;
-    }
-    .tall-num { font-size: 1.55rem; font-weight: 760; letter-spacing: -0.03em; }
-    .tall-lbl { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-mute); font-weight: 700; }
-
-    /* 2x3 Oval Liquid Glass Capsule Grid (exact match to bottom-right 6 ovals in image) */
-    .oval-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 12px;
-      align-content: stretch;
-    }
-    .oval-btn {
-      border-radius: 999px; padding: 16px 14px; border: 0; cursor: pointer;
-      color: var(--ink); font-size: 0.84rem; font-weight: 630;
-      display: flex; align-items: center; justify-content: center; gap: 8px;
-      text-align: center;
-    }
-    .oval-btn:hover { transform: translateY(-2px); }
-    .oval-btn:active { transform: scale(0.97); }
-    .oval-btn.active { box-shadow: inset 0 0 0 1.5px rgba(96,165,250,0.85), 0 0 24px rgba(96,165,250,0.22); }
-
-    /* Buttons, Inputs, Badges, Previews */
+    /* Buttons & inputs */
     .btn {
-      border-radius: 999px; padding: 9px 16px; font-size: 0.81rem; font-weight: 640;
-      color: var(--ink); border: 1px solid rgba(255,255,255,0.24);
-      background: rgba(255,255,255,0.1); cursor: pointer;
-      transition: transform 0.16s var(--spring), background 0.16s;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 10px 16px; border-radius: var(--radius-pill);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.07);
+      box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.18), 0 8px 20px rgba(0, 0, 0, 0.35);
+      color: var(--ink); font-size: 0.83rem; font-weight: 620; cursor: pointer;
+      transition: transform 0.16s ease, background 0.18s ease, border-color 0.18s ease;
+      white-space: nowrap;
     }
-    .btn:hover:not(:disabled) { transform: translateY(-1px); background: rgba(255,255,255,0.18); }
-    .btn.solid { background: linear-gradient(135deg, #f3f6ff, #cbd5e1); color: #090b10; border-color: #fff; }
-    .btn.blue { background: rgba(59,130,246,0.34); border-color: rgba(147,197,253,0.62); }
-    .btn.ok { background: rgba(16,185,129,0.28); border-color: rgba(110,231,183,0.55); }
+    .btn:hover { background: rgba(255, 255, 255, 0.13); border-color: rgba(255, 255, 255, 0.28); }
+    .btn:active { transform: scale(0.97); }
+    .btn.solid {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(226, 232, 240, 0.9));
+      color: #090b10; border-color: rgba(255, 255, 255, 0.9);
+      box-shadow: inset 0 1px 0 #fff, 0 10px 26px rgba(255, 255, 255, 0.14);
+    }
+    .btn.solid:hover { background: #ffffff; }
+    .btn.danger { background: rgba(251, 113, 133, 0.15); border-color: rgba(251, 113, 133, 0.35); color: #fecdd3; }
+    .btn.ok { background: rgba(52, 211, 153, 0.15); border-color: rgba(52, 211, 153, 0.36); color: #a7f3d0; }
+    .btn.icon-only { width: 40px; height: 40px; padding: 0; border-radius: 50%; }
+    .btn.sq { border-radius: 14px; }
+    .btn[disabled] { opacity: 0.55; cursor: not-allowed; }
 
+    .input, textarea.input, select.input {
+      width: 100%; padding: 12px 15px; border-radius: 16px;
+      background: rgba(10, 12, 17, 0.65); border: 1px solid rgba(255, 255, 255, 0.13);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
+      font-size: 0.86rem; color: var(--ink); outline: none;
+      transition: border-color 0.16s ease, background 0.16s ease;
+    }
+    .input:focus, textarea.input:focus, select.input:focus {
+      border-color: rgba(255, 255, 255, 0.38); background: rgba(14, 17, 24, 0.85);
+    }
+    textarea.input { resize: vertical; min-height: 92px; line-height: 1.5; }
+    select.input option { background: #10131a; color: #f5f7fb; }
+
+    /* Badges & indicators */
     .badge {
-      display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px;
-      font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px;
+      border-radius: var(--radius-pill); font-size: 0.74rem; font-weight: 640;
+      border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.06);
+      color: var(--ink-dim);
     }
-    .b-ok { background: rgba(52,211,153,0.16); color: #6ee7b7; border: 1px solid rgba(52,211,153,0.4); }
-    .b-info { background: rgba(96,165,250,0.18); color: #bfdbfe; border: 1px solid rgba(96,165,250,0.42); }
-    .b-warn { background: rgba(251,191,36,0.15); color: #fde68a; border: 1px solid rgba(251,191,36,0.38); }
+    .badge.ok { background: rgba(52, 211, 153, 0.13); border-color: rgba(52, 211, 153, 0.34); color: #a7f3d0; }
+    .badge.warn { background: rgba(251, 191, 36, 0.13); border-color: rgba(251, 191, 36, 0.34); color: #fde68a; }
+    .badge.bad { background: rgba(251, 113, 133, 0.14); border-color: rgba(251, 113, 133, 0.38); color: #fecdd3; }
+    .badge.info { background: rgba(96, 165, 250, 0.13); border-color: rgba(96, 165, 250, 0.34); color: #bfdbfe; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; display: inline-block; }
+    .spin { animation: spin 0.9s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
 
-    .field { display: grid; gap: 6px; }
-    label { font-size: 0.75rem; font-weight: 620; color: var(--ink-soft); }
-    .inp, textarea.inp, select.inp {
-      width: 100%; background: var(--glass-recessed); border: 1px solid rgba(255,255,255,0.15);
-      border-radius: 16px; color: var(--ink); padding: 10px 13px; font-size: 0.84rem;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; outline: none;
+    /* Passcode Gate */
+    .gate-wrap {
+      min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 20px;
     }
-    textarea.inp { min-height: 72px; resize: vertical; }
-    textarea.masked { -webkit-text-security: disc; text-security: disc; }
-
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-
-    .spec-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
-    .spec-box { padding: 9px 11px; border-radius: 15px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); }
-    .spec-k { font-size: 0.68rem; text-transform: uppercase; color: var(--ink-mute); font-weight: 700; }
-    .spec-v { margin-top: 3px; font-size: 0.85rem; font-weight: 680; font-variant-numeric: tabular-nums; }
-
-    .media-row { display: grid; grid-template-columns: 110px 1fr; gap: 12px; align-items: start; }
-    @media (max-width: 560px) { .media-row { grid-template-columns: 1fr; } }
-    .thumb-img, .sheet-img {
-      width: 100%; border-radius: 14px; border: 1px solid rgba(255,255,255,0.18); background: #0c0e14; cursor: zoom-in; display: block;
+    .gate-card { width: 100%; max-width: 430px; padding: 28px; display: grid; gap: 18px; }
+    .gate-emblem {
+      width: 56px; height: 56px; border-radius: 18px; display: grid; place-items: center;
+      background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.28);
     }
-    .sheet-img { max-height: 195px; object-fit: cover; object-position: top; }
+    .check-row {
+      display: flex; align-items: center; gap: 10px; font-size: 0.82rem; color: var(--ink-dim); cursor: pointer;
+    }
+    .check-row input { width: 16px; height: 16px; accent-color: #ffffff; cursor: pointer; }
 
-    .kw-row { display: flex; flex-wrap: wrap; gap: 5px; }
-    .kw { font-size: 0.71rem; padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: var(--ink-soft); }
-
-    .drawer { display: none; }
-    .drawer.open { display: grid; gap: 14px; animation: pop 0.28s var(--spring); }
-    @keyframes pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-
-    .log-pre {
-      background: rgba(5,6,10,0.84); border: 1px solid rgba(255,255,255,0.1); border-radius: 16px;
-      padding: 14px; max-height: 320px; overflow: auto; font-family: ui-monospace, monospace;
-      font-size: 0.77rem; line-height: 1.5; color: #dbe6fc; white-space: pre-wrap;
+    /* Responsive App Shell — consistent desktop rail & mobile bottom glass dock */
+    .app-shell { display: none; min-height: 100vh; min-height: 100dvh; }
+    .app-shell.active { display: grid; grid-template-columns: 88px minmax(0, 1fr); }
+    .nav-rail {
+      position: sticky; top: 0; height: 100vh; padding: 18px 12px;
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+      z-index: 40;
+    }
+    .nav-stack {
+      padding: 10px 8px; display: flex; flex-direction: column; gap: 8px; align-items: center;
+      border-radius: 28px;
+    }
+    .nav-btn {
+      width: 56px; height: 52px; border-radius: 18px; border: 1px solid transparent;
+      background: transparent; color: var(--ink-dim); cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+      font-size: 0.64rem; font-weight: 640; transition: all 0.16s ease;
+    }
+    .nav-btn:hover { background: rgba(255, 255, 255, 0.06); color: var(--ink); }
+    .nav-btn.active {
+      background: rgba(255, 255, 255, 0.14); color: var(--ink);
+      border-color: rgba(255, 255, 255, 0.24);
+      box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.25), 0 8px 20px rgba(0, 0, 0, 0.35);
     }
 
-    /* Fullscreen Lightbox for Contact Sheet */
-    .lightbox {
-      position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,0.88); backdrop-filter: blur(18px);
-      display: none; place-items: center; padding: 20px; cursor: zoom-out;
+    .main-col { padding: 18px 22px 42px 8px; max-width: 1120px; width: 100%; margin: 0 auto; display: grid; gap: 18px; align-content: start; }
+
+    /* Top Bar */
+    .topbar {
+      padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
     }
-    .lightbox.open { display: grid; }
-    .lightbox img { max-width: 96vw; max-height: 92vh; border-radius: 18px; border: 1px solid rgba(255,255,255,0.28); }
-    a { color: var(--blue); text-decoration: none; }
-    a:hover { text-decoration: underline; }
+    .topbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    /* Dedicated Pages */
+    .page { display: none; gap: 16px; }
+    .page.active { display: grid; }
+
+    /* Bento Grids */
+    .bento-top { display: grid; grid-template-columns: minmax(0, 1fr) 92px; gap: 16px; align-items: stretch; }
+    .bento-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .bento-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .card-pad { padding: 20px; display: grid; gap: 14px; align-content: start; }
+
+    /* Vertical Segmented Pill Meter matching reference artwork */
+    .meter-card {
+      padding: 14px 12px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 10px;
+      border-radius: 36px;
+    }
+    .meter-bars { display: flex; flex-direction: column-reverse; gap: 6px; width: 34px; }
+    .m-bar {
+      height: 7px; border-radius: 99px; background: rgba(255, 255, 255, 0.12);
+      transition: background 0.25s ease, box-shadow 0.25s ease;
+    }
+    .m-bar.on {
+      background: rgba(248, 250, 255, 0.92);
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.4);
+    }
+
+    /* Search Pill matching reference artwork */
+    .search-pill {
+      padding: 8px 10px 8px 18px; display: flex; align-items: center; gap: 10px;
+    }
+    .search-pill input {
+      flex: 1; min-width: 0; border: none; background: transparent; outline: none;
+      font-size: 0.94rem; color: var(--ink);
+    }
+    .search-pill input::placeholder { color: var(--ink-muted); }
+
+    /* Stage step chips */
+    .steps-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .step-chip {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 99px;
+      font-size: 0.74rem; font-weight: 620; border: 1px solid var(--border-soft);
+      background: rgba(255, 255, 255, 0.04); color: var(--ink-dim);
+    }
+    .step-chip.done { border-color: rgba(52, 211, 153, 0.36); color: #a7f3d0; background: rgba(52, 211, 153, 0.11); }
+    .step-chip.run { border-color: rgba(255, 255, 255, 0.45); color: #fff; background: rgba(255, 255, 255, 0.13); }
+    .step-chip.fail { border-color: rgba(251, 113, 133, 0.45); color: #fecdd3; background: rgba(251, 113, 133, 0.14); }
+
+    /* Log console */
+    .log-box {
+      background: rgba(7, 9, 13, 0.78); border: 1px solid var(--border-soft); border-radius: 16px;
+      padding: 14px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.77rem; line-height: 1.56; color: #dbe2ef; max-height: 310px; overflow: auto;
+      white-space: pre-wrap; word-break: break-word;
+    }
+
+    /* Segmented control & Videos Grid */
+    .seg {
+      display: inline-flex; padding: 4px; border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-soft); gap: 4px; flex-wrap: wrap;
+    }
+    .seg-btn {
+      padding: 7px 14px; border-radius: var(--radius-pill); border: none; background: transparent;
+      color: var(--ink-dim); font-size: 0.8rem; font-weight: 630; cursor: pointer; transition: all 0.16s ease;
+    }
+    .seg-btn.active {
+      background: rgba(255, 255, 255, 0.15); color: var(--ink);
+      box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.25);
+    }
+
+    .vid-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 14px; }
+    .vid-card {
+      padding: 12px; border-radius: 22px; display: grid; gap: 10px; cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+    .vid-card:hover { transform: translateY(-2px); border-color: rgba(255, 255, 255, 0.28); }
+    .vid-thumb {
+      aspect-ratio: 9/16; max-height: 220px; width: 100%; border-radius: 15px; overflow: hidden;
+      background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border-soft);
+      display: grid; place-items: center;
+    }
+    .vid-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    /* Chips list in Customize */
+    .chip-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tag-chip {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px;
+      border-radius: 99px; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 0.78rem;
+    }
+    .tag-chip button {
+      border: none; background: none; color: var(--ink-muted); cursor: pointer; padding: 0; display: grid; place-items: center;
+    }
+    .tag-chip button:hover { color: var(--rose); }
+
+    .queue-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 11px 14px; border-radius: 16px; background: rgba(255, 255, 255, 0.045); border: 1px solid var(--border-soft);
+    }
+
+    /* Modal Sheet */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 90; background: rgba(4, 5, 8, 0.72);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      display: none; align-items: center; justify-content: center; padding: 18px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 780px; max-height: 90vh; overflow: auto; padding: 22px; display: grid; gap: 16px;
+    }
+    .qa-sheet-img { width: 100%; border-radius: 14px; border: 1px solid var(--border); display: block; background: #000; }
+
+    /* Toast */
+    .toast {
+      position: fixed; top: 18px; left: 50%; transform: translate(-50%, -18px); opacity: 0; pointer-events: none;
+      z-index: 120; padding: 10px 18px; font-size: 0.82rem; font-weight: 630;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    /* Mobile bottom floating dock — identical clean aesthetic */
+    @media (max-width: 820px) {
+      .app-shell.active { display: block; }
+      .nav-rail {
+        position: fixed; top: auto; bottom: 0; left: 0; right: 0; height: auto;
+        padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+        flex-direction: row; justify-content: center;
+      }
+      .nav-brand, .nav-bottom { display: none; }
+      .nav-stack {
+        width: 100%; max-width: 480px; flex-direction: row; justify-content: space-around;
+        padding: 6px 8px; border-radius: 999px;
+      }
+      .nav-btn { width: auto; min-width: 56px; height: 46px; padding: 4px 10px; border-radius: 999px; }
+      .main-col { padding: 14px 14px 96px; }
+      .bento-top { grid-template-columns: minmax(0, 1fr) 76px; gap: 12px; }
+      .bento-2, .bento-3 { grid-template-columns: 1fr; }
+      .card-pad { padding: 16px; }
+    }
   </style>
 </head>
 <body>
-  <div class="island" id="toast"><span class="dot" id="toastDot"></span><span id="toastMsg">Ready</span></div>
-  <div class="lightbox" id="lightbox" onclick="this.classList.remove('open')"><img id="lightboxImg" alt="Video Contact Sheet" /></div>
+  <div class="studio-bg"></div>
+  <div class="studio-grid"></div>
+  <div id="toast" class="glass-pill toast">Ready</div>
 
-  <div class="shell">
-    <!-- TOP BENTO ROW (matches uploaded image top geometry) -->
-    <section class="top-bento">
-      <!-- Left 2 Icon Tiles -->
-      <div class="left-icons">
-        <button class="lg icon-tile" title="Connect GitHub & Sync" onclick="openDrawer('connect')">
-          <svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>
-        </button>
-        <button class="lg icon-tile" title="Keys, Models & Settings" onclick="openDrawer('keys')">
-          <svg viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="9" cy="7" r="2" fill="#07080b"/><circle cx="15" cy="12" r="2" fill="#07080b"/><circle cx="11" cy="17" r="2" fill="#07080b"/></svg>
-        </button>
-      </div>
+  <!-- SVG Symbol Registry (zero simple emojis) -->
+  <svg width="0" height="0" style="position:absolute;opacity:0;pointer-events:none" aria-hidden="true">
+    <defs>
+      <symbol id="ic-home" viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5.5 9.5V20a1 1 0 0 0 1 1h4v-5.5a1.5 1.5 0 0 1 3 0V21h4a1 1 0 0 0 1-1V9.5"/></symbol>
+      <symbol id="ic-film" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 9l5 3-5 3V9z"/></symbol>
+      <symbol id="ic-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h12M20 17h0"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="17" r="2"/></symbol>
+      <symbol id="ic-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M11 12l9-9M17 6l3 3M14.5 8.5l2 2"/></symbol>
+      <symbol id="ic-shield" viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.8-3.2 8.8-7.5 10-4.3-1.2-7.5-5.2-7.5-10V6L12 3z"/><path d="M9.5 12l1.8 1.8 3.5-3.8"/></symbol>
+      <symbol id="ic-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></symbol>
+      <symbol id="ic-sync" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 20v-4h-4"/></symbol>
+      <symbol id="ic-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></symbol>
+      <symbol id="ic-spark" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></symbol>
+      <symbol id="ic-play" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7V5z"/></symbol>
+      <symbol id="ic-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="ic-x" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+      <symbol id="ic-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.6 0l3-3a4 4 0 0 0-5.6-5.6l-1.5 1.5"/><path d="M14 10a4 4 0 0 0-5.6 0l-3 3a4 4 0 0 0 5.6 5.6l1.5-1.5"/></symbol>
+      <symbol id="ic-ext" viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M10 14L20 4"/><path d="M19 14v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/></symbol>
+      <symbol id="ic-alert" viewBox="0 0 24 24"><path d="M12 3l9.5 17H2.5L12 3z"/><path d="M12 10v4"/><path d="M12 17h.01"/></symbol>
+      <symbol id="ic-bars" viewBox="0 0 24 24"><path d="M6 18v-5M12 18V7M18 18v-9"/></symbol>
+    </defs>
+  </svg>
 
-      <!-- Center Wide Live Viewport -->
-      <div class="lg hero-monitor">
-        <div class="row-between">
-          <div>
-            <h1 class="title-lg">YT Cloud Autopilot · Saturo 1428</h1>
-            <div class="sub" id="heroCurrentAction">Idle · Ready · Next automatic build at 10:30 AM &amp; 5:30 PM IST</div>
-          </div>
-          <div style="display:flex; gap:8px; align-items:center;">
-            <span class="badge b-info" id="connBadge">Offline</span>
-            <span class="badge b-ok" id="dropClockBadge">Next Drop: --:--:--</span>
-          </div>
+  <!-- PASSCODE / SETUP GATE (Visible alone until unlocked) -->
+  <section id="gateView" class="gate-wrap">
+    <div class="glass gate-card">
+      <div style="display:flex;align-items:center;gap:14px;">
+        <div class="gate-emblem">
+          <svg class="svg-lg"><use href="#ic-lock"/></svg>
         </div>
-
         <div>
-          <div class="row-between" style="margin-bottom:6px;">
-            <span style="font-size:0.76rem; color:var(--ink-soft);" id="progressLabel">Pipeline Progress</span>
-            <strong style="font-size:0.82rem; font-variant-numeric:tabular-nums;" id="progressPctLabel">0%</strong>
-          </div>
-          <div class="prog-track"><div class="prog-fill" id="progressBar"></div></div>
-        </div>
-
-        <div class="step-strip">
-          <div class="st-pill" id="st-setup">1. Cache/Setup</div>
-          <div class="st-pill" id="st-research">2. Research</div>
-          <div class="st-pill" id="st-ai">3. Script+Critic</div>
-          <div class="st-pill" id="st-audio">4. Audio -15 LUFS</div>
-          <div class="st-pill" id="st-render">5. 3D + 2K/4K</div>
-          <div class="st-pill" id="st-upload">6. YT + Drive</div>
+          <div class="title-lg" id="gateTitle">Private Control Vault</div>
+          <div class="sub" id="gateSub">Encrypted session protection for mobile and desktop.</div>
         </div>
       </div>
 
-      <!-- Right Vertical Segmented Pill Meter -->
-      <div class="lg vert-meter" title="Video Completion / Readiness Meter">
-        <svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>
-        <div class="meter-bars" id="vertMeter"></div>
-        <div class="meter-pct" id="meterPctText">0%</div>
+      <div id="gateSetupFields" style="display:grid;gap:12px;">
+        <div>
+          <div class="micro" style="margin-bottom:6px;">GitHub Repository</div>
+          <input id="gateRepo" class="input" value="forpc1428-eng/yt-cloud-autopilot" placeholder="owner/repo" />
+        </div>
+        <div>
+          <div class="micro" style="margin-bottom:6px;">GitHub Access Token (PAT)</div>
+          <input id="gatePat" class="input" type="password" placeholder="ghp_... or github_pat_..." />
+        </div>
       </div>
-    </section>
 
-    <!-- MIDDLE LIQUID GLASS SEARCH & 1-CLICK LAUNCH PILL BAR -->
-    <section class="lg search-pill">
-      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      <input id="quickIdeaInput" placeholder="Search viral ideas, or type any Short topic and hit Make 2K..." onkeydown="if(event.key==='Enter') searchIdeasNow()" />
-      <select id="quickRes" class="inp" style="width:auto; border-radius:999px; padding:7px 11px; font-size:0.78rem;">
-        <option value="2k">2K</option>
-        <option value="4k">4K</option>
-        <option value="1080p">1080p</option>
-      </select>
-      <button class="btn" onclick="searchIdeasNow()">Search Ideas</button>
-      <button class="btn solid" onclick="makeFromSearchBar()">Make &amp; Schedule</button>
-    </section>
-
-    <!-- Dynamic Idea Results Row (shown cleanly when searching ideas) -->
-    <section class="lg drawer" id="ideaResultsDrawer">
-      <div class="row-between">
-        <strong>Choose an Idea to Make &amp; Schedule Live</strong>
-        <button class="btn" onclick="closeDrawer('ideaResultsDrawer')">Close</button>
+      <div>
+        <div class="micro" style="margin-bottom:6px;">Passcode</div>
+        <input id="gatePasscode" class="input" type="password" placeholder="Enter your passcode" autocomplete="current-password" />
       </div>
-      <div class="grid-3" id="ideaGrid"></div>
-    </section>
 
-    <!-- BOTTOM BENTO ROW (Left Large Card + Center Tall Pill + Right 2x3 Capsule Grid) -->
-    <section class="bot-bento">
-      <!-- Left Large Glass Card: Exact Video & QA Sheet Inspector -->
-      <div class="lg" style="display:grid; gap:12px; align-content:start;">
-        <div class="row-between">
+      <label class="check-row">
+        <input id="gateRemember" type="checkbox" />
+        <span>Keep unlocked on this device (uncheck for this session only)</span>
+      </label>
+
+      <div id="gateError" class="badge bad" style="display:none;justify-content:center;"></div>
+
+      <button id="gateSubmitBtn" class="btn solid" onclick="handleGateSubmit()">
+        <svg class="svg-ic"><use href="#ic-lock"/></svg>
+        <span id="gateBtnLabel">Unlock Studio</span>
+      </button>
+
+      <button id="gateResetBtn" class="btn" style="display:none;" onclick="resetLocalVault()">
+        Reset Local Vault
+      </button>
+    </div>
+  </section>
+
+  <!-- MAIN APPLICATION SHELL (Hidden & unpopulated until unlocked) -->
+  <div id="appShell" class="app-shell">
+    <!-- Responsive Glass Navigation (Desktop left rail + Mobile bottom floating pill) -->
+    <aside class="nav-rail">
+      <div class="nav-brand glass-pill" style="width:48px;height:48px;display:grid;place-items:center;" title="YT Autopilot">
+        <svg class="svg-ic"><use href="#ic-spark"/></svg>
+      </div>
+
+      <nav class="glass nav-stack" aria-label="Primary Navigation">
+        <button class="nav-btn active" data-page="studio" onclick="navTo('studio')">
+          <svg class="svg-ic"><use href="#ic-home"/></svg>
+          <span>Studio</span>
+        </button>
+        <button class="nav-btn" data-page="videos" onclick="navTo('videos')">
+          <svg class="svg-ic"><use href="#ic-film"/></svg>
+          <span>Videos</span>
+        </button>
+        <button class="nav-btn" data-page="customize" onclick="navTo('customize')">
+          <svg class="svg-ic"><use href="#ic-sliders"/></svg>
+          <span>Custom</span>
+        </button>
+        <button class="nav-btn" data-page="keys" onclick="navTo('keys')">
+          <svg class="svg-ic"><use href="#ic-key"/></svg>
+          <span>Keys</span>
+        </button>
+        <button class="nav-btn" data-page="access" onclick="navTo('access')">
+          <svg class="svg-ic"><use href="#ic-shield"/></svg>
+          <span>Access</span>
+        </button>
+      </nav>
+
+      <div class="nav-bottom">
+        <button class="btn icon-only" onclick="lockSessionNow()" title="Lock Console">
+          <svg class="svg-ic"><use href="#ic-lock"/></svg>
+        </button>
+      </div>
+    </aside>
+
+    <main class="main-col">
+      <!-- Global Top Bar -->
+      <header class="glass topbar">
+        <div class="topbar-left">
           <div>
-            <strong style="font-size:1.02rem;">Video &amp; QA Sheet Inspector</strong>
-            <div class="sub">Exact specs, contact sheet, description &amp; schedule</div>
+            <div class="title-md" id="pageHeaderTitle">Studio Live Control</div>
+            <div class="sub" id="repoLabel" style="font-size:0.75rem;">Not synced</div>
           </div>
-          <select id="videoSelect" class="inp" style="width:auto; max-width:250px; border-radius:999px; padding:7px 12px; font-size:0.78rem;" onchange="renderSelectedVideo()">
-            <option value="">Connect GitHub to load videos</option>
+        </div>
+        <div class="topbar-actions">
+          <span id="connBadge" class="badge info"><span class="dot"></span>Connecting</span>
+          <button id="syncBtn" class="btn" onclick="syncAll(true)">
+            <svg id="syncIcon" class="svg-ic svg-sm"><use href="#ic-sync"/></svg>
+            <span>Live Sync</span>
+          </button>
+          <button class="btn icon-only" onclick="lockSessionNow()" title="Lock Studio">
+            <svg class="svg-ic svg-sm"><use href="#ic-lock"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- PAGE 1: STUDIO -->
+      <section id="page-studio" class="page active">
+        <div class="bento-top">
+          <div class="glass card-pad">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
+              <div>
+                <div class="micro">Currently Doing</div>
+                <div class="title-lg" id="heroActionTitle" style="margin-top:4px;">Ready to Sync</div>
+                <div class="sub" id="heroActionSub" style="margin-top:3px;">Tap Live Sync to pull cloud status and run steps.</div>
+              </div>
+              <span id="runStateBadge" class="badge">Idle</span>
+            </div>
+
+            <div class="steps-row" id="stageRow">
+              <span class="step-chip" id="st-setup">1. Runner Cache</span>
+              <span class="step-chip" id="st-research">2. Research</span>
+              <span class="step-chip" id="st-ai">3. Storyboard AI</span>
+              <span class="step-chip" id="st-audio">4. Voice &amp; Mix</span>
+              <span class="step-chip" id="st-render">5. 3D Render</span>
+              <span class="step-chip" id="st-upload">6. YT &amp; Drive</span>
+            </div>
+
+            <div id="liveErrorBanner" class="badge bad" style="display:none;border-radius:14px;padding:10px 14px;justify-content:space-between;">
+              <span style="display:flex;align-items:center;gap:8px;"><svg class="svg-ic svg-sm"><use href="#ic-alert"/></svg><span id="liveErrorText">Error</span></span>
+              <button class="btn" style="padding:4px 10px;font-size:0.72rem;" onclick="syncAll(true)">Retry Sync</button>
+            </div>
+          </div>
+
+          <!-- Vertical Segmented Pill Meter matching reference artwork -->
+          <div class="glass meter-card" title="Active Build Progress">
+            <svg class="svg-ic"><use href="#ic-bars"/></svg>
+            <div class="meter-bars" id="meterBars">
+              <div class="m-bar"></div><div class="m-bar"></div><div class="m-bar"></div>
+              <div class="m-bar"></div><div class="m-bar"></div><div class="m-bar"></div>
+              <div class="m-bar"></div><div class="m-bar"></div><div class="m-bar"></div>
+            </div>
+            <div class="micro" id="meterPct" style="color:var(--ink);">0%</div>
+          </div>
+        </div>
+
+        <!-- Reference-style Search & Instant Launch Pill -->
+        <div class="glass-pill search-pill">
+          <svg class="svg-ic" style="color:var(--ink-dim);"><use href="#ic-search"/></svg>
+          <input id="quickTopicInput" placeholder="Search ideas or enter a custom topic to make &amp; schedule..." onkeydown="if(event.key==='Enter') searchIdeasLive()" />
+          <button class="btn" onclick="searchIdeasLive()" title="Search Viral Ideas">
+            <svg class="svg-ic svg-sm"><use href="#ic-spark"/></svg>
+            <span>Ideas</span>
+          </button>
+          <button class="btn solid" onclick="triggerRunFromBar()" title="Generate Now">
+            <svg class="svg-ic svg-sm"><use href="#ic-play"/></svg>
+            <span>Make</span>
+          </button>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:0 4px;">
+          <select id="optRes" class="input" style="width:auto;padding:8px 13px;">
+            <option value="2k">2K Quad HD (1440x2560)</option>
+            <option value="4k">4K Ultra HD (2160x3840)</option>
           </select>
+          <select id="optCount" class="input" style="width:auto;padding:8px 13px;">
+            <option value="1">Make 1 Short</option>
+            <option value="2">Stock Up 2 Shorts</option>
+            <option value="3">Stock Up 3 Shorts</option>
+            <option value="5">Stock Up 5 Shorts</option>
+          </select>
+          <select id="optMode" class="input" style="width:auto;padding:8px 13px;">
+            <option value="full">Full 40s Short + Schedule</option>
+            <option value="test">15s Fast Dry-Run Test</option>
+          </select>
+          <span class="sub" style="font-size:0.78rem;">All full Shorts auto-schedule cleanly into free peak IST slots.</span>
         </div>
 
-        <div id="videoInspectorBody" style="display:grid; gap:12px;">
-          <div class="sub">Connect your GitHub repository (tap top-left 🏠 icon once) to view every Short's exact 2K specs, LUFS loudness, QA contact sheet frames, full description, tags, hashtags, and YouTube + Google Drive links.</div>
+        <!-- Dynamic Search Idea Tray -->
+        <div id="ideaTray" class="glass card-pad" style="display:none;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div class="title-md">Searched Ideas</div>
+            <button class="btn icon-only" onclick="$('ideaTray').style.display='none'"><svg class="svg-ic svg-sm"><use href="#ic-x"/></svg></button>
+          </div>
+          <div id="ideaResults" class="bento-3"></div>
         </div>
-      </div>
 
-      <!-- Center Tall Vertical Glass Pill -->
-      <div class="lg tall-status">
-        <div>
-          <div class="tall-lbl">Uploaded</div>
-          <div class="tall-num" id="tallCount">0</div>
-        </div>
-        <div>
-          <div class="tall-lbl">Next Niche</div>
-          <div style="font-size:0.76rem; font-weight:650; margin-top:4px; word-break:break-word;" id="tallNiche">—</div>
-        </div>
-        <button class="btn" style="padding:7px 10px; font-size:0.72rem;" onclick="refreshCloudState()">Sync</button>
-      </div>
+        <!-- 3-Column Metrics Bento -->
+        <div class="bento-3">
+          <div class="glass card-pad">
+            <div class="micro">24/7 Cloud Schedule</div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+              <div>
+                <div class="title-md" id="autoStateText">Checking...</div>
+                <div class="sub">12:00 PM &amp; 7:00 PM IST</div>
+              </div>
+              <button id="autoToggleBtn" class="btn" onclick="toggleAutopilot()">Toggle</button>
+            </div>
+            <div class="sub" id="countdownText" style="font-size:0.78rem;">Next peak slot in —</div>
+          </div>
 
-      <!-- Right 2x3 Capsule Button Matrix -->
-      <div class="oval-grid">
-        <button class="lg oval-btn" onclick="triggerAutopilotNow('', '', 'scheduled', $('quickRes').value)">⚡ Make Best Now</button>
-        <button class="lg oval-btn" onclick="searchIdeasNow()">🔍 Search Ideas</button>
-        <button class="lg oval-btn" id="cap-keys" onclick="openDrawer('keys')">🔑 Keys &amp; Test</button>
-        <button class="lg oval-btn" id="cap-logs" onclick="openDrawer('logs')">📜 Daily Logs</button>
-        <button class="lg oval-btn" id="cap-how" onclick="openDrawer('how')">🗺️ How It Works</button>
-        <button class="lg oval-btn" id="cap-brand" onclick="openDrawer('brand')">🎨 3D Brand Kit</button>
-      </div>
-    </section>
+          <div class="glass card-pad">
+            <div class="micro">Channel Output</div>
+            <div style="display:flex;align-items:baseline;gap:10px;">
+              <div style="font-size:1.85rem;font-weight:750;" id="statTotal">0</div>
+              <div class="sub">Shorts uploaded</div>
+            </div>
+            <div class="sub">Next niche: <strong id="statNextNiche" style="color:var(--ink);">—</strong></div>
+          </div>
 
-    <!-- CLEAN ON-DEMAND DRAWER PANELS (collapsed until tapped) -->
-    <section class="lg drawer" id="drawer-connect">
-      <div class="row-between"><strong>Connect GitHub (Saved in Browser Only)</strong><button class="btn" onclick="closeAllDrawers()">Close</button></div>
-      <div class="grid-2">
-        <div class="field"><label for="ghRepo">Private Backend Repo</label><input id="ghRepo" class="inp" value="forpc1428-eng/yt-cloud-autopilot" /></div>
-        <div class="field"><label for="ghToken">GitHub PAT (Actions + Secrets + Contents)</label><input id="ghToken" type="password" class="inp" placeholder="ghp_... or github_pat_..." /></div>
-      </div>
-      <div style="display:flex; gap:10px; flex-wrap:wrap;">
-        <button class="btn blue" onclick="connectGitHub()">Connect &amp; Load All</button>
-        <button class="btn" onclick="clearGitHub()">Forget PAT</button>
-      </div>
-      <div class="log-pre" id="ghStatus" style="max-height:90px;">Ready to connect.</div>
-    </section>
-
-    <section class="lg drawer" id="drawer-keys">
-      <div class="row-between">
-        <strong>Paste API Keys Online · Encrypt to GitHub Secrets &amp; Test Models</strong>
-        <div style="display:flex; gap:8px;">
-          <button class="btn" onclick="toggleAllMasks(this)">Unmask Keys</button>
-          <button class="btn" onclick="closeAllDrawers()">Close</button>
-        </div>
-      </div>
-      <div class="grid-3">
-        <div class="field"><label for="kGemini">GEMINI_KEYS</label><textarea id="kGemini" class="inp masked" placeholder="AIzaSy..."></textarea></div>
-        <div class="field"><label for="kGroq">GROQ_KEYS</label><textarea id="kGroq" class="inp masked" placeholder="gsk_..."></textarea></div>
-        <div class="field"><label for="kNvidia">NVIDIA_KEYS</label><textarea id="kNvidia" class="inp masked" placeholder="nvapi-..."></textarea></div>
-        <div class="field"><label for="kOpenrouter">OPENROUTER_KEYS</label><textarea id="kOpenrouter" class="inp masked" placeholder="sk-or-..."></textarea></div>
-        <div class="field"><label for="kOpenai">OPENAI_KEYS</label><textarea id="kOpenai" class="inp masked" placeholder="sk-..."></textarea></div>
-        <div class="field"><label for="kDiscord">DISCORD_WEBHOOK_URL</label><textarea id="kDiscord" class="inp masked" placeholder="https://discord.com/api/webhooks/..."></textarea></div>
-      </div>
-      <div style="display:flex; gap:10px; flex-wrap:wrap;">
-        <button class="btn ok" onclick="testPastedKeysInBrowser()">Test Pasted Keys Live</button>
-        <button class="btn blue" onclick="saveAllSecretsToGitHub()">Encrypt &amp; Save to GitHub</button>
-        <button class="btn" onclick="triggerModelHealthWorkflow()">Run Cloud Healthcheck</button>
-      </div>
-      <div class="log-pre" id="modelHealthBox" style="max-height:220px;">Connect repo or click Test Pasted Keys Live to see working models &amp; speeds.</div>
-    </section>
-
-    <section class="lg drawer" id="drawer-logs">
-      <div class="row-between">
-        <strong>Daily Run Logs</strong>
-        <div style="display:flex; gap:8px;">
-          <select id="logFileSelect" class="inp" style="width:auto; padding:6px 10px;" onchange="loadSelectedLog()"><option value="">Latest log</option></select>
-          <button class="btn" onclick="closeAllDrawers()">Close</button>
-        </div>
-      </div>
-      <div class="log-pre" id="latestLogBox">Connect GitHub to inspect daily reports.</div>
-    </section>
-
-    <section class="lg drawer" id="drawer-how">
-      <div class="row-between"><strong>Architecture, Daily IST Schedule &amp; Maintenance</strong><button class="btn" onclick="closeAllDrawers()">Close</button></div>
-      <div class="grid-2">
-        <div class="spec-box" style="padding:14px;">
-          <div class="spec-k">Autonomous Daily Schedule (PC Off!)</div>
-          <div style="margin-top:8px; font-size:0.83rem; line-height:1.55; color:var(--ink-soft);">
-            • <strong>10:30 AM IST</strong> (`05:00 UTC`): Cloud builds Short #1 &amp; schedules YouTube drop at <strong>12:00 PM IST</strong>.<br/>
-            • <strong>5:30 PM IST</strong> (`12:00 UTC`): Rotates niche, builds Short #2 &amp; schedules drop at <strong>7:00 PM IST</strong>.<br/>
-            • <strong>Sunday 7:30 AM IST</strong>: Auto-tests your AI keys &amp; promotes fastest healthy model (`state/model_health.json`).
+          <div class="glass card-pad">
+            <div class="micro">Pending Custom Queue</div>
+            <div style="display:flex;align-items:baseline;gap:10px;">
+              <div style="font-size:1.85rem;font-weight:750;" id="statQueued">0</div>
+              <div class="sub">Ideas queued</div>
+            </div>
+            <div class="sub">Resolution default: <strong id="statDefRes" style="color:var(--ink);">2K</strong></div>
           </div>
         </div>
-        <div class="spec-box" style="padding:14px;">
-          <div class="spec-k">Maintenance &amp; Speed Caching</div>
-          <div style="margin-top:8px; font-size:0.83rem; line-height:1.55; color:var(--ink-soft);">
-            • <strong>Zero repetitive installs:</strong> Pip wheels, Remotion Chromium, node_modules, and compiled Webpack bundle are cached between runs.<br/>
-            • <strong>Google Drive Folder:</strong> Saves every MP4 into <code>YT-Shorts-Autopilot</code> once Drive OAuth is authorized.<br/>
-            • <strong>Only maintenance ever needed:</strong> Add backup keys if quota runs out, or keep Google OAuth healthy (~twice/year if unverified).
+
+        <!-- Live Logs & Run Inspector -->
+        <div class="glass card-pad">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+            <div>
+              <div class="title-md">Live Workflow Steps &amp; Daily Logs</div>
+              <div class="sub">Auto-refreshes every 10s while a build is active.</div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <select id="runSelect" class="input" style="width:auto;padding:7px 12px;" onchange="loadRunSteps(this.value)"></select>
+              <select id="logFileSelect" class="input" style="width:auto;padding:7px 12px;" onchange="loadLogFile(this.value)"></select>
+            </div>
+          </div>
+          <div id="runStepsSummary" class="glass-sub" style="padding:12px;display:grid;gap:6px;font-size:0.8rem;">Waiting for sync...</div>
+          <div id="logBox" class="log-box">Logs load cleanly after connecting.</div>
+        </div>
+      </section>
+
+      <!-- PAGE 2: VIDEOS (Scheduled, Pending, History + QA Contact Sheet) -->
+      <section id="page-videos" class="page">
+        <div class="glass card-pad" style="gap:16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+            <div class="seg" role="tablist">
+              <button class="seg-btn active" data-vtab="scheduled" onclick="switchVideoTab('scheduled')">Scheduled</button>
+              <button class="seg-btn" data-vtab="pending" onclick="switchVideoTab('pending')">Pending Queue</button>
+              <button class="seg-btn" data-vtab="history" onclick="switchVideoTab('history')">All History</button>
+            </div>
+            <span class="badge" id="videoTabCount">0 items</span>
+          </div>
+
+          <div id="videoContainer" class="vid-grid"></div>
+        </div>
+      </section>
+
+      <!-- PAGE 3: CUSTOMIZE (Custom Ideas, Keywords, Hashtags, Defaults) -->
+      <section id="page-customize" class="page">
+        <div class="bento-2">
+          <div class="glass card-pad">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+              <div>
+                <div class="title-md">Custom Ideas Queue</div>
+                <div class="sub">Rendered in exact order before auto-rotation kicks in.</div>
+              </div>
+              <span class="badge info" id="custIdeaCount">0</span>
+            </div>
+
+            <div style="display:flex;gap:8px;">
+              <input id="newIdeaInput" class="input" placeholder="e.g. Why NASA Spent Millions on a Pencil Myth..." onkeydown="if(event.key==='Enter') addCustomIdea()" />
+              <button class="btn solid" onclick="addCustomIdea()">
+                <svg class="svg-ic svg-sm"><use href="#ic-plus"/></svg>
+                <span>Add</span>
+              </button>
+            </div>
+
+            <div id="customIdeaList" style="display:grid;gap:8px;"></div>
+          </div>
+
+          <div class="glass card-pad">
+            <div>
+              <div class="title-md">Custom SEO Keywords &amp; Hashtags</div>
+              <div class="sub">Merged automatically into every upcoming YouTube upload.</div>
+            </div>
+
+            <div>
+              <div class="micro" style="margin-bottom:6px;">Add Keywords (comma-separated)</div>
+              <div style="display:flex;gap:8px;">
+                <input id="newKwInput" class="input" placeholder="storytime, animated mystery, dark business" onkeydown="if(event.key==='Enter') addChips('custom_keywords','newKwInput')" />
+                <button class="btn" onclick="addChips('custom_keywords','newKwInput')">Add</button>
+              </div>
+              <div id="kwChips" class="chip-wrap" style="margin-top:10px;"></div>
+            </div>
+
+            <div>
+              <div class="micro" style="margin-bottom:6px;">Add Hashtags (comma-separated)</div>
+              <div style="display:flex;gap:8px;">
+                <input id="newTagInput" class="input" placeholder="#Shorts, #Storytime, #AnimatedFacts" onkeydown="if(event.key==='Enter') addChips('custom_hashtags','newTagInput')" />
+                <button class="btn" onclick="addChips('custom_hashtags','newTagInput')">Add</button>
+              </div>
+              <div id="tagChips" class="chip-wrap" style="margin-top:10px;"></div>
+            </div>
+
+            <div class="bento-2">
+              <div>
+                <div class="micro" style="margin-bottom:6px;">Default Resolution</div>
+                <select id="custDefRes" class="input">
+                  <option value="2k">2K (1440x2560)</option>
+                  <option value="4k">4K (2160x3840)</option>
+                </select>
+              </div>
+              <div>
+                <div class="micro" style="margin-bottom:6px;">Default Upload Mode</div>
+                <select id="custDefPriv" class="input">
+                  <option value="scheduled">Scheduled Peak IST</option>
+                  <option value="unlisted">Unlisted Review</option>
+                  <option value="public">Immediate Public</option>
+                </select>
+              </div>
+            </div>
+
+            <button id="saveCustomBtn" class="btn solid" onclick="saveNichesOverrides()">
+              Save Customization to Cloud
+            </button>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <section class="lg drawer" id="drawer-brand">
-      <div class="row-between"><strong>Authentic 3D Studio PFP &amp; Banner (Ready on Desktop)</strong><button class="btn" onclick="closeAllDrawers()">Close</button></div>
-      <div class="grid-2">
-        <div class="spec-box" style="padding:14px;">
-          <div class="spec-k">youtube_pfp.png (800×800 PNG · Zero Text)</div>
-          <div style="margin-top:6px; font-size:0.82rem; color:var(--ink-soft);">Rendered directly from your 3D Remotion studio cast (bean-head hero in blue coat + top hat + golden Paris backdrop) — 100% identical to your Shorts.</div>
+      <!-- PAGE 4: KEYS & AI MODELS -->
+      <section id="page-keys" class="page">
+        <div class="bento-2">
+          <div class="glass card-pad">
+            <div>
+              <div class="title-md">Cloud Secrets Vault</div>
+              <div class="sub">Encrypted directly in your browser (BLAKE2b + NaCl SealedBox) and pushed to GitHub Actions Secrets.</div>
+            </div>
+
+            <div>
+              <div class="micro" style="margin-bottom:6px;">Gemini API Keys (one per line for automatic quota failover)</div>
+              <textarea id="secGemini" class="input" placeholder="AIzaSy... (paste 1 or multiple keys)"></textarea>
+            </div>
+
+            <div>
+              <div class="micro" style="margin-bottom:6px;">YouTube OAuth Token JSON</div>
+              <textarea id="secYouTube" class="input" placeholder='{"refresh_token":"1//...","client_id":"..."}'></textarea>
+            </div>
+
+            <div>
+              <div class="micro" style="margin-bottom:6px;">Google Drive OAuth Token JSON</div>
+              <textarea id="secDrive" class="input" placeholder='{"refresh_token":"1//...","client_id":"..."}'></textarea>
+            </div>
+
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <button class="btn solid" onclick="saveAllSecrets()">Encrypt &amp; Save to GitHub Secrets</button>
+              <button class="btn" onclick="saveLocalGemini()">Cache Gemini Key in Vault</button>
+            </div>
+            <div id="secretStatus" class="sub"></div>
+          </div>
+
+          <div class="glass card-pad">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+              <div>
+                <div class="title-md">Live AI Model Probe</div>
+                <div class="sub">Test active keys right now + view last cloud failover health.</div>
+              </div>
+              <button class="btn" onclick="testModelsLive()">Test Live</button>
+            </div>
+
+            <div id="liveProbeOut" class="log-box" style="min-height:140px;">Paste a Gemini key on the left (or load cached) and click Test Live.</div>
+
+            <div>
+              <div class="micro" style="margin-bottom:6px;">Cloud Runner Model Health</div>
+              <div id="cloudModelHealth" class="log-box" style="min-height:110px;">Awaiting cloud health report...</div>
+            </div>
+          </div>
         </div>
-        <div class="spec-box" style="padding:14px;">
-          <div class="spec-k">youtube_banner.png (2560×1440 PNG · Safe Strip)</div>
-          <div style="margin-top:6px; font-size:0.82rem; color:var(--ink-soft);">Rendered from your 3D world with 3 cartoon characters, crates, cash suitcase, Eiffel Tower &amp; ONLY the vibing central <code>SUBSCRIBE</code> badge. Upload at <a href="https://studio.youtube.com" target="_blank" rel="noreferrer">YouTube Studio → Customization</a>.</div>
+      </section>
+
+      <!-- PAGE 5: ACCESS, PASSCODE & SYSTEM GUIDE -->
+      <section id="page-access" class="page">
+        <div class="bento-2">
+          <div class="glass card-pad">
+            <div>
+              <div class="title-md">Passcode &amp; Shareable Encrypted Link</div>
+              <div class="sub">Creates a link (#access=...) encrypted with AES-256-GCM + PBKDF2. Opening the link on any phone or desktop asks for the Passcode before revealing your studio.</div>
+            </div>
+
+            <div>
+              <div class="micro" style="margin-bottom:6px;">Link Passcode</div>
+              <input id="sharePass" class="input" type="password" placeholder="Choose a passcode for this link" />
+            </div>
+
+            <div>
+              <div class="micro" style="margin-bottom:6px;">Optional Read-Only Token for Guests (leave blank to embed current PAT)</div>
+              <input id="shareCustomPat" class="input" type="password" placeholder="Optional restricted PAT for viewers" />
+            </div>
+
+            <button class="btn solid" onclick="generateShareLink()">
+              <svg class="svg-ic svg-sm"><use href="#ic-link"/></svg>
+              <span>Create Shareable Private Link</span>
+            </button>
+
+            <div id="shareResultWrap" style="display:none;gap:8px;">
+              <input id="shareUrlOut" class="input" readonly />
+              <button class="btn ok" onclick="copyShareUrl()">Copy Share Link</button>
+            </div>
+
+            <div style="border-top:1px solid var(--border-soft);padding-top:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+              <div class="sub">Lock this browser session immediately</div>
+              <button class="btn danger" onclick="lockSessionNow()">Lock Now</button>
+            </div>
+          </div>
+
+          <div class="glass card-pad">
+            <div class="title-md">Architecture &amp; Forever Setup</div>
+            <div class="glass-sub" style="padding:14px;display:grid;gap:10px;">
+              <div class="micro">Autopilot ER Pipeline</div>
+              <div style="display:grid;gap:6px;font-size:0.82rem;color:var(--ink-dim);">
+                <div><strong>1. Trigger:</strong> Peak IST Cron (12:00 PM &amp; 7:00 PM) or Instant Web Control dispatch.</div>
+                <div><strong>2. Idea &amp; Storyboard:</strong> Reads custom queue &amp; SEO rules from niches.json, drafts 7-beat visual scene plan with auto-failover AI models.</div>
+                <div><strong>3. Audio &amp; 3D Engine:</strong> Synthesizes neural narration + dynamic ducked soundtrack, renders full-frame Remotion Three.js toon scenes in 2K/4K, executes frame-level QA audit.</div>
+                <div><strong>4. Delivery:</strong> Schedules into the next open Peak IST YouTube slot (zero Source URLs) &amp; archives into Drive folder YT-Shorts-Autopilot.</div>
+              </div>
+            </div>
+
+            <div class="glass-sub" style="padding:14px;display:grid;gap:8px;">
+              <div class="micro">Permanent Auth &amp; Google Drive API</div>
+              <div class="sub">If Google Drive upload reports HTTP 403, enable the Drive API once on your GCP project, and ensure your OAuth Consent Screen is set to Production so refresh tokens stay valid permanently.</div>
+              <a class="btn" href="https://console.developers.google.com/apis/api/drive.googleapis.com/overview?project=177256855749" target="_blank" rel="noopener">
+                <svg class="svg-ic svg-sm"><use href="#ic-ext"/></svg>
+                <span>Open Google Drive API Console</span>
+              </a>
+            </div>
+          </div>
         </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- VIDEO DETAIL & QA SHEET MODAL -->
+  <div id="videoModal" class="modal-backdrop" onclick="if(event.target===this) closeVideoModal()">
+    <div class="glass modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+        <div>
+          <div class="micro" id="mMeta">VIDEO DETAILS</div>
+          <div class="title-lg" id="mTitle" style="margin-top:4px;">—</div>
+        </div>
+        <button class="btn icon-only" onclick="closeVideoModal()"><svg class="svg-ic svg-sm"><use href="#ic-x"/></svg></button>
       </div>
-    </section>
+
+      <div style="display:flex;flex-wrap:wrap;gap:8px;" id="mBadges"></div>
+
+      <div>
+        <div class="micro" style="margin-bottom:6px;">YouTube Description (Zero Sources)</div>
+        <div id="mDesc" class="log-box" style="max-height:130px;"></div>
+      </div>
+
+      <div>
+        <div class="micro" style="margin-bottom:6px;">SEO Keywords &amp; Hashtags</div>
+        <div id="mTags" class="chip-wrap"></div>
+      </div>
+
+      <div>
+        <div class="micro" style="margin-bottom:6px;">Voiceover Script</div>
+        <div id="mScript" class="log-box" style="max-height:140px;"></div>
+      </div>
+
+      <div id="mQaWrap" style="display:none;gap:8px;">
+        <div class="micro">Rendered Frame QA Contact Sheet</div>
+        <img id="mQaImg" class="qa-sheet-img" alt="QA frame grid" />
+      </div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a id="mYtLink" class="btn solid" target="_blank" rel="noopener" style="display:none;"><svg class="svg-ic svg-sm"><use href="#ic-ext"/></svg><span>Watch on YouTube</span></a>
+        <a id="mDriveLink" class="btn" target="_blank" rel="noopener" style="display:none;"><svg class="svg-ic svg-sm"><use href="#ic-ext"/></svg><span>Open in Google Drive</span></a>
+      </div>
+    </div>
   </div>
 
   <script>
     const $ = id => document.getElementById(id);
-    const esc = s => String(s || "").replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+    const esc = s => String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    const enc = new TextEncoder(), dec = new TextDecoder();
 
-    // Build 10 vertical meter bars
-    (() => {
-      const box = $("vertMeter");
-      for (let i = 0; i < 10; i++) {
-        const d = document.createElement("div");
-        d.className = "m-seg";
-        box.appendChild(d);
+    let toastTimer = null;
+    function showToast(msg, tone = "info") {
+      const t = $("toast");
+      t.textContent = msg;
+      t.style.borderColor = tone === "bad" ? "rgba(251,113,133,.5)" : tone === "ok" ? "rgba(52,211,153,.5)" : "rgba(255,255,255,.22)";
+      t.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove("show"), 3200);
+    }
+
+    // ---------- Passcode & Shareable Link Crypto (WebCrypto PBKDF2 + AES-GCM) ----------
+    const b64uEnc = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+    const b64uDec = str => Uint8Array.from(atob(str.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+
+    async function deriveKey(passcode, salt) {
+      const base = await crypto.subtle.importKey("raw", enc.encode(passcode), "PBKDF2", false, ["deriveKey"]);
+      return crypto.subtle.deriveKey(
+        { name: "PBKDF2", salt, iterations: 150000, hash: "SHA-256" },
+        base,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["encrypt", "decrypt"]
+      );
+    }
+
+    async function encryptPayload(obj, passcode) {
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const key = await deriveKey(passcode, salt);
+      const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, enc.encode(JSON.stringify(obj)));
+      return b64uEnc(enc.encode(JSON.stringify({ v: 1, s: b64uEnc(salt), iv: b64uEnc(iv), ct: b64uEnc(new Uint8Array(ct)) })));
+    }
+
+    async function decryptPayload(blobStr, passcode) {
+      const env = JSON.parse(dec.decode(b64uDec(blobStr)));
+      const key = await deriveKey(passcode, b64uDec(env.s));
+      const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64uDec(env.iv) }, key, b64uDec(env.ct));
+      return JSON.parse(dec.decode(new Uint8Array(pt)));
+    }
+
+    // ---------- Vault & Gate State ----------
+    const VAULT_KEY = "ytap_vault_v2";
+    const DEVICE_KEY = "ytap_device_session_v2";
+    const SESSION_KEY = "ytap_tab_session_v2";
+    let sessionAuth = null; // { repo, pat, geminiKey }
+    let activeBlobMode = null; // blob string if unlocking #access=... or saved vault
+
+    function initGate() {
+      const hashMatch = location.hash.match(/access=([A-Za-z0-9_-]+)/);
+      if (hashMatch) {
+        activeBlobMode = hashMatch[1];
+        $("gateTitle").textContent = "Private Shared Link";
+        $("gateSub").textContent = "Enter the passcode to unlock this dashboard.";
+        $("gateSetupFields").style.display = "none";
+        $("gateBtnLabel").textContent = "Unlock Shared Studio";
+        $("gateResetBtn").style.display = "none";
+        return;
       }
-    })();
 
-    function setProgress(pct, label) {
-      const clamped = Math.max(0, Math.min(100, Math.round(pct)));
-      $("progressBar").style.width = `${clamped}%`;
-      $("progressPctLabel").textContent = `${clamped}%`;
-      $("meterPctText").textContent = `${clamped}%`;
-      if (label) $("progressLabel").textContent = label;
-      const litCount = Math.round(clamped / 10);
-      [...$("vertMeter").children].forEach((el, idx) => el.classList.toggle("lit", idx < litCount));
-    }
+      const activeTab = sessionStorage.getItem(SESSION_KEY) || localStorage.getItem(DEVICE_KEY);
+      if (activeTab) {
+        try {
+          sessionAuth = JSON.parse(activeTab);
+          if (sessionAuth?.pat && sessionAuth?.repo) { enterApp(); return; }
+        } catch (_) {}
+      }
 
-    let toastT = null;
-    function showToast(msg, tone = "ok") {
-      $("toastMsg").textContent = msg;
-      $("toastDot").className = "dot" + (tone === "warn" ? " warn" : tone === "bad" ? " bad" : "");
-      $("toast").classList.add("show");
-      clearTimeout(toastT);
-      toastT = setTimeout(() => $("toast").classList.remove("show"), 3500);
-    }
-
-    function openDrawer(key) {
-      const target = $(`drawer-${key}`);
-      const wasOpen = target.classList.contains("open");
-      closeAllDrawers();
-      if (!wasOpen) {
-        target.classList.add("open");
-        const cap = $(`cap-${key}`);
-        if (cap) cap.classList.add("active");
-        target.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      const savedVault = localStorage.getItem(VAULT_KEY);
+      if (savedVault) {
+        activeBlobMode = savedVault;
+        $("gateTitle").textContent = "Unlock YT Autopilot";
+        $("gateSub").textContent = "Enter your passcode to decrypt saved credentials.";
+        $("gateSetupFields").style.display = "none";
+        $("gateBtnLabel").textContent = "Unlock Studio";
+        $("gateResetBtn").style.display = "inline-flex";
       }
     }
-    function closeDrawer(id) { $(id).classList.remove("open"); }
-    function closeAllDrawers() {
-      document.querySelectorAll(".drawer").forEach(d => { if (d.id !== "ideaResultsDrawer") d.classList.remove("open"); });
-      document.querySelectorAll(".oval-btn").forEach(b => b.classList.remove("active"));
+
+    function showGateError(msg) {
+      const el = $("gateError");
+      el.textContent = msg;
+      el.style.display = "inline-flex";
     }
 
-    let allUnmasked = false;
-    function toggleAllMasks(btn) {
-      allUnmasked = !allUnmasked;
-      ["kGemini","kGroq","kNvidia","kOpenrouter","kOpenai","kDiscord"].forEach(id => $(id).classList.toggle("masked", !allUnmasked));
-      btn.textContent = allUnmasked ? "Mask Keys" : "Unmask Keys";
-    }
+    async function handleGateSubmit() {
+      $("gateError").style.display = "none";
+      const pass = $("gatePasscode").value;
+      const remember = $("gateRemember").checked;
+      if (!pass || pass.length < 4) { showGateError("Passcode must be at least 4 characters."); return; }
 
-    function updatePeakCountdown() {
-      const nowUtc = Date.now(), istMs = 5.5 * 3600 * 1000, nowIst = new Date(nowUtc + istMs);
-      const slots = [[12, 0], [19, 0], [21, 30]];
-      for (let dOff = 0; dOff <= 1; dOff++) {
-        const d = new Date(nowIst.getTime() + dOff * 86400000);
-        for (const [hh, mm] of slots) {
-          const cand = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), hh, mm, 0) - istMs;
-          if (cand - nowUtc >= 25 * 60 * 1000) {
-            const diff = Math.floor((cand - nowUtc) / 1000);
-            const tStr = `${String(Math.floor(diff/3600)).padStart(2,"0")}:${String(Math.floor((diff%3600)/60)).padStart(2,"0")}:${String(diff%60).padStart(2,"0")}`;
-            $("dropClockBadge").textContent = `Drop ${hh%12||12}:${String(mm).padStart(2,"0")} IST in ${tStr}`;
-            return;
-          }
+      $("gateSubmitBtn").disabled = true;
+      try {
+        if (activeBlobMode) {
+          sessionAuth = await decryptPayload(activeBlobMode, pass);
+          if (!sessionAuth?.pat || !sessionAuth?.repo) throw new Error("Invalid vault payload.");
+        } else {
+          const repo = $("gateRepo").value.trim();
+          const pat = $("gatePat").value.trim();
+          if (!repo.includes("/") || !pat) { showGateError("Enter both owner/repo and GitHub PAT."); $("gateSubmitBtn").disabled = false; return; }
+          sessionAuth = { repo, pat, geminiKey: "" };
+          const sealed = await encryptPayload(sessionAuth, pass);
+          localStorage.setItem(VAULT_KEY, sealed);
         }
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify(sessionAuth));
+        if (remember) localStorage.setItem(DEVICE_KEY, JSON.stringify(sessionAuth));
+        else localStorage.removeItem(DEVICE_KEY);
+        $("gatePasscode").value = "";
+        enterApp();
+      } catch (_) {
+        showGateError("Wrong passcode or corrupted vault.");
       }
+      $("gateSubmitBtn").disabled = false;
     }
-    setInterval(updatePeakCountdown, 1000);
-    updatePeakCountdown();
+
+    function resetLocalVault() {
+      if (!confirm("Remove saved encrypted credentials from this browser?")) return;
+      localStorage.removeItem(VAULT_KEY);
+      localStorage.removeItem(DEVICE_KEY);
+      sessionStorage.removeItem(SESSION_KEY);
+      activeBlobMode = null;
+      location.reload();
+    }
+
+    function lockSessionNow() {
+      sessionAuth = null;
+      sessionStorage.removeItem(SESSION_KEY);
+      localStorage.removeItem(DEVICE_KEY);
+      $("appShell").classList.remove("active");
+      $("gateView").style.display = "grid";
+      initGate();
+      showToast("Session locked");
+    }
 
     // ---------- Verified RFC 7693 BLAKE2b + TweetNaCl SealedBox ----------
     const B2_IV=[0x6a09e667f3bcc908n,0xbb67ae8584caa73bn,0x3c6ef372fe94f82bn,0xa54ff53a5f1d36f1n,0x510e527fade682d1n,0x9b05688c2b3e6c1fn,0x1f83d9abfb41bd6bn,0x5be0cd19137e2179n];
     const B2_SIGMA=[[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],[14,10,4,8,9,15,13,6,1,12,0,2,11,7,5,3],[11,8,12,0,5,2,15,13,10,14,3,6,7,1,9,4],[7,9,3,1,13,12,11,14,2,6,5,10,4,0,15,8],[9,0,5,7,2,4,10,15,14,1,11,12,6,8,3,13],[2,12,6,10,0,11,8,3,4,13,7,5,15,14,1,9],[12,5,1,15,14,13,4,10,0,7,6,3,9,2,8,11],[13,11,7,14,12,1,3,9,5,0,15,4,8,6,2,10],[6,15,14,9,11,3,0,8,12,2,13,7,1,4,10,5],[10,2,8,4,7,6,1,5,15,11,9,14,3,12,13,0]];
     const M64=0xffffffffffffffffn, rotr64=(x,n)=>((x>>BigInt(n))|(x<<BigInt(64-n)))&M64;
     function blake2b(input,outLen=24){const h=[...B2_IV];h[0]^=0x01010000n^BigInt(outLen);const blocks=Math.max(1,Math.ceil(input.length/128));for(let b=0;b<blocks;b++){const start=b*128,end=Math.min(input.length,start+128),blk=new Uint8Array(128);blk.set(input.subarray(start,end));const dv=new DataView(blk.buffer),m=Array.from({length:16},(_,i)=>dv.getBigUint64(i*8,true)),v=[...h,...B2_IV];v[12]^=BigInt(end);if(b===blocks-1)v[14]^=M64;const G=(a,b2,c,d,x,y)=>{v[a]=(v[a]+v[b2]+x)&M64;v[d]=rotr64(v[d]^v[a],32);v[c]=(v[c]+v[d])&M64;v[b2]=rotr64(v[b2]^v[c],24);v[a]=(v[a]+v[b2]+y)&M64;v[d]=rotr64(v[d]^v[a],16);v[c]=(v[c]+v[d])&M64;v[b2]=rotr64(v[b2]^v[c],63);};for(let r=0;r<12;r++){const s=B2_SIGMA[r%10];G(0,4,8,12,m[s[0]],m[s[1]]);G(1,5,9,13,m[s[2]],m[s[3]]);G(2,6,10,14,m[s[4]],m[s[5]]);G(3,7,11,15,m[s[6]],m[s[7]]);G(0,5,10,15,m[s[8]],m[s[9]]);G(1,6,11,12,m[s[10]],m[s[11]]);G(2,7,8,13,m[s[12]],m[s[13]]);G(3,4,9,14,m[s[14]],m[s[15]]);}for(let i=0;i<8;i++)h[i]^=v[i]^v[i+8];}const out=new Uint8Array(outLen),odv=new DataView(new ArrayBuffer(64));h.forEach((v,i)=>odv.setBigUint64(i*8,v,true));out.set(new Uint8Array(odv.buffer,0,outLen));return out;}
-    function sealSecretBase64(secretStr,ghPK){if(!window.nacl)throw new Error("NaCl not loaded");const rPK=Uint8Array.from(atob(ghPK),c=>c.charCodeAt(0)),msg=new TextEncoder().encode(secretStr),ep=nacl.box.keyPair(),nIn=new Uint8Array(ep.publicKey.length+rPK.length);nIn.set(ep.publicKey,0);nIn.set(rPK,ep.publicKey.length);const box=nacl.box(msg,blake2b(nIn,24),rPK,ep.secretKey),s=new Uint8Array(ep.publicKey.length+box.length);s.set(ep.publicKey,0);s.set(box,ep.publicKey.length);let out="";s.forEach(b=>{out+=String.fromCharCode(b);});return btoa(out);}
+    function sealSecretBase64(secretStr,ghPK){if(!window.nacl)throw new Error("NaCl library unavailable");const rPK=Uint8Array.from(atob(ghPK),c=>c.charCodeAt(0)),msg=enc.encode(secretStr),ep=nacl.box.keyPair(),nIn=new Uint8Array(ep.publicKey.length+rPK.length);nIn.set(ep.publicKey,0);nIn.set(rPK,ep.publicKey.length);const box=nacl.box(msg,blake2b(nIn,24),rPK,ep.secretKey),s=new Uint8Array(ep.publicKey.length+box.length);s.set(ep.publicKey,0);s.set(box,ep.publicKey.length);let out="";s.forEach(b=>{out+=String.fromCharCode(b);});return btoa(out);}
 
-    // ---------- GitHub API ----------
-    const savedRepo = localStorage.getItem("yt_autopilot_repo"), savedTok = localStorage.getItem("yt_autopilot_pat");
-    if (savedRepo) $("ghRepo").value = savedRepo;
-    if (savedTok) $("ghToken").value = savedTok;
-
-    let cachedHistory = { uploaded: [], last_niche_index: -1 }, cachedNiches = null;
+    // ---------- GitHub REST API (zero custom CORS-forbidden headers) ----------
+    let cachedHistory = { uploaded: [], last_niche_index: -1 };
+    let cachedNiches = null;
+    let cachedNichesSha = "";
+    let cachedWorkflowState = "unknown";
+    let activeVideoTab = "scheduled";
+    let pollTimer = null;
     const blobCache = {};
 
-    function ghHeaders(extra = {}) {
-      const tok = $("ghToken").value.trim(), h = { "Accept": "application/vnd.github+json", ...extra };
-      if (tok) h["Authorization"] = `Bearer ${tok}`; return h;
-    }
     async function ghFetch(path, opts = {}) {
-      const res = await fetch(`https://api.github.com/repos/${$("ghRepo").value.trim()}${path}`, { ...opts, headers: ghHeaders(opts.headers || {}) });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!sessionAuth) throw new Error("Locked");
+      const headers = { "Accept": "application/vnd.github+json", "Authorization": `Bearer ${sessionAuth.pat}`, ...(opts.headers || {}) };
+      const res = await fetch(`https://api.github.com/repos/${sessionAuth.repo}${path}`, { cache: "no-store", ...opts, headers });
+      if (!res.ok) {
+        let msg = `HTTP ${res.status}`;
+        try { const err = await res.json(); if (err?.message) msg += `: ${err.message}`; } catch (_) {}
+        throw new Error(msg);
+      }
       return res.status === 204 ? null : res.json();
     }
-    async function readRepoFile(filePath) {
+
+    async function readRepoFileMeta(filePath) {
       const d = await ghFetch(`/contents/${filePath}`);
-      return new TextDecoder().decode(Uint8Array.from(atob(d.content.replace(/\n/g, "")), c => c.charCodeAt(0)));
+      const text = dec.decode(Uint8Array.from(atob(d.content.replace(/\n/g, "")), c => c.charCodeAt(0)));
+      return { text, sha: d.sha };
     }
+
     async function readRepoImageB64(filePath) {
       if (!filePath) return "";
       if (blobCache[filePath]) return blobCache[filePath];
@@ -590,268 +1018,539 @@
       return url;
     }
 
-    async function connectGitHub() {
-      const repo = $("ghRepo").value.trim(), tok = $("ghToken").value.trim();
-      if (!repo) return;
-      localStorage.setItem("yt_autopilot_repo", repo);
-      if (tok) localStorage.setItem("yt_autopilot_pat", tok);
+    // ---------- Navigation ----------
+    const PAGE_TITLES = {
+      studio: "Studio Live Control",
+      videos: "Videos, Schedule & QA",
+      customize: "Custom Ideas & SEO",
+      keys: "Vault & Model Probe",
+      access: "Passcode & System Guide"
+    };
+
+    function navTo(page) {
+      document.querySelectorAll(".page").forEach(el => el.classList.remove("active"));
+      document.querySelectorAll(".nav-btn").forEach(el => el.classList.toggle("active", el.dataset.page === page));
+      $(`page-${page}`).classList.add("active");
+      $("pageHeaderTitle").textContent = PAGE_TITLES[page] || "Studio";
+    }
+
+    function enterApp() {
+      $("gateView").style.display = "none";
+      $("appShell").classList.add("active");
+      $("repoLabel").textContent = sessionAuth.repo;
+      if (sessionAuth.geminiKey) $("secGemini").value = sessionAuth.geminiKey;
+      syncAll(false);
+    }
+
+    // ---------- Peak IST Countdown ----------
+    function updateCountdown() {
+      const now = new Date();
+      const ist = new Date(now.getTime() + 330 * 60000);
+      const mins = ist.getUTCHours() * 60 + ist.getUTCMinutes();
+      const targets = [12 * 60, 19 * 60];
+      let nextM = targets.find(t => t > mins);
+      let diff = nextM !== undefined ? nextM - mins : (24 * 60 - mins + targets[0]);
+      const hrs = Math.floor(diff / 60), rem = diff % 60;
+      const slot = (nextM === 720 || nextM === undefined) ? "12:00 PM IST" : "7:00 PM IST";
+      $("countdownText").textContent = `Next peak slot: ${slot} (${hrs}h ${rem}m)`;
+    }
+    setInterval(updateCountdown, 30000);
+    updateCountdown();
+
+    // ---------- Live Meter Helper ----------
+    function setMeter(pct) {
+      const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+      $("meterPct").textContent = `${clamped}%`;
+      const bars = $("meterBars").children;
+      const lit = Math.round((clamped / 100) * bars.length);
+      for (let i = 0; i < bars.length; i++) bars[i].classList.toggle("on", i < lit);
+    }
+
+    // ---------- Master Sync ----------
+    async function syncAll(manual = false) {
+      $("syncIcon").classList.add("spin");
+      $("liveErrorBanner").style.display = "none";
       try {
         const info = await ghFetch("");
-        $("connBadge").textContent = info.private ? "Connected (Private)" : "Connected";
-        $("connBadge").className = "badge b-ok";
-        $("ghStatus").textContent = `Connected to ${info.full_name}.`;
-        showToast(`Connected to ${info.full_name}`);
-        await refreshCloudState();
+        $("connBadge").className = "badge ok";
+        $("connBadge").innerHTML = `<span class="dot"></span>${info.private ? "Private Repo Connected" : "Connected"}`;
+
+        await Promise.allSettled([syncHistory(), syncNiches(), syncModelHealth(), syncWorkflowToggle(), syncRunsAndLogs()]);
+        if (manual) showToast("Live sync complete", "ok");
       } catch (err) {
-        $("connBadge").textContent = "Auth Error";
-        $("ghStatus").textContent = err.message;
-        showToast("Connection failed", "bad");
+        $("connBadge").className = "badge bad";
+        $("connBadge").innerHTML = `<span class="dot"></span>Sync Error`;
+        $("liveErrorText").textContent = err.message;
+        $("liveErrorBanner").style.display = "flex";
+        if (manual) showToast(`Sync failed: ${err.message}`, "bad");
       }
+      $("syncIcon").classList.remove("spin");
     }
-    function clearGitHub() { localStorage.removeItem("yt_autopilot_pat"); $("ghToken").value = ""; $("connBadge").textContent = "Offline"; $("connBadge").className = "badge b-info"; }
 
-    async function refreshCloudState() {
-      try {
-        cachedHistory = JSON.parse(await readRepoFile("state/history.json"));
-        const list = (cachedHistory.uploaded || []).slice().reverse();
-        $("tallCount").textContent = String(list.length);
-        $("videoSelect").innerHTML = list.map((v, i) => `<option value="${i}">${esc(v.date)} · ${esc((v.title||v.topic).slice(0,34))}</option>`).join("") || '<option value="">No videos yet</option>';
-        await renderSelectedVideo();
-      } catch (_) {}
+    async function syncHistory() {
+      const { text } = await readRepoFileMeta("state/history.json");
+      cachedHistory = JSON.parse(text);
+      const list = cachedHistory.uploaded || [];
+      $("statTotal").textContent = String(list.length);
+      renderVideosTab();
+    }
 
-      try {
-        cachedNiches = JSON.parse(await readRepoFile("niches.json"));
-        const order = cachedNiches.rotation_order || [];
-        const nextIdx = (Number(cachedHistory.last_niche_index ?? -1) + 1) % Math.max(1, order.length);
-        $("tallNiche").textContent = order[nextIdx] || "—";
-      } catch (_) {}
+    async function syncNiches() {
+      const { text, sha } = await readRepoFileMeta("niches.json");
+      cachedNiches = JSON.parse(text);
+      cachedNichesSha = sha;
+      const ov = cachedNiches.user_overrides || {};
+      const order = cachedNiches.rotation_order || [];
+      const nextIdx = (Number(cachedHistory.last_niche_index ?? -1) + 1) % Math.max(1, order.length);
+      $("statNextNiche").textContent = order[nextIdx] || "—";
+      $("statQueued").textContent = String((ov.custom_ideas || []).length);
+      $("statDefRes").textContent = (ov.default_resolution || "2k").toUpperCase();
+      $("custDefRes").value = ov.default_resolution || "2k";
+      $("custDefPriv").value = ov.default_privacy || "scheduled";
+      renderCustomEditor();
+      renderVideosTab();
+    }
 
+    async function syncModelHealth() {
       try {
-        const mh = JSON.parse(await readRepoFile("state/model_health.json"));
+        const { text } = await readRepoFileMeta("state/model_health.json");
+        const mh = JSON.parse(text);
         if (mh.results?.length) {
-          $("modelHealthBox").textContent = mh.results.map(r => `[${r.status.toUpperCase()}] ${r.slot}/${r.model} (${r.latency_ms}ms) -> ${r.detail}`).join("\n");
+          $("cloudModelHealth").textContent = mh.results.map(r => `[${String(r.status).toUpperCase()}] ${r.slot}/${r.model} (${r.latency_ms}ms) -> ${r.detail}`).join("\n");
         }
       } catch (_) {}
+    }
+
+    async function syncWorkflowToggle() {
+      const wf = await ghFetch("/actions/workflows/daily-shorts.yml");
+      cachedWorkflowState = wf.state;
+      const on = wf.state === "active";
+      $("autoStateText").textContent = on ? "Active (Running Daily)" : "Paused";
+      $("autoToggleBtn").textContent = on ? "Pause" : "Start 24/7";
+      $("autoToggleBtn").className = on ? "btn ok" : "btn solid";
+    }
+
+    async function syncRunsAndLogs() {
+      const runsData = await ghFetch("/actions/runs?per_page=8");
+      const runs = runsData.workflow_runs || [];
+      $("runSelect").innerHTML = runs.map(r => `<option value="${r.id}">#${r.run_number} · ${esc(r.status)} ${r.conclusion ? `(${esc(r.conclusion)})` : ""}</option>`).join("") || '<option value="">No runs</option>';
+      if (runs.length) await loadRunSteps(runs[0].id, runs[0]);
 
       try {
         const files = await ghFetch("/contents/logs");
-        const mds = (Array.isArray(files) ? files : []).filter(f => f.name.endsWith(".md")).sort((a,b) => b.name.localeCompare(a.name));
-        $("logFileSelect").innerHTML = mds.map(f => `<option value="${f.name}">${f.name}</option>`).join("") || '<option value="">No logs</option>';
-        if (mds.length) await loadSelectedLog();
+        const mds = (Array.isArray(files) ? files : []).filter(f => f.name.endsWith(".md")).sort((a, b) => b.name.localeCompare(a.name));
+        $("logFileSelect").innerHTML = mds.map(f => `<option value="${esc(f.name)}">${esc(f.name)}</option>`).join("") || '<option value="">No logs yet</option>';
+        if (mds.length) await loadLogFile(mds[0].name);
       } catch (_) {}
 
-      await syncLiveWorkflowStatus();
+      const hasActive = runs.some(r => r.status === "in_progress" || r.status === "queued");
+      clearTimeout(pollTimer);
+      if (hasActive) pollTimer = setTimeout(() => syncRunsAndLogs().catch(() => {}), 10000);
     }
 
-    async function loadSelectedLog() {
-      const name = $("logFileSelect").value;
-      if (!name) return;
-      try { $("latestLogBox").textContent = await readRepoFile(`logs/${name}`); } catch (e) { $("latestLogBox").textContent = e.message; }
-    }
+    async function loadRunSteps(runId, runObj = null) {
+      if (!runId) return;
+      const run = runObj || await ghFetch(`/actions/runs/${runId}`);
+      const jobsData = await ghFetch(`/actions/runs/${runId}/jobs`);
+      const steps = jobsData.jobs?.[0]?.steps || [];
+      const activeStep = steps.find(s => s.status === "in_progress");
+      const failedStep = steps.find(s => s.conclusion === "failure");
 
-    async function renderSelectedVideo() {
-      const list = (cachedHistory.uploaded || []).slice().reverse();
-      const idx = Number($("videoSelect").value || 0);
-      const v = list[idx];
-      if (!v) return;
-      const qa = v.qa_metrics || {};
-      const resLabel = qa.resolution_actual || (v.resolution ? v.resolution.toUpperCase() : "2K / HD");
-      const prevUrl = v.preview_img ? await readRepoImageB64(v.preview_img).catch(() => "") : "";
-      const sheetUrl = v.sheet_img ? await readRepoImageB64(v.sheet_img).catch(() => "") : "";
+      const stageIds = ["st-setup", "st-research", "st-ai", "st-audio", "st-render", "st-upload"];
+      stageIds.forEach(id => $(id).className = "step-chip");
 
-      $("videoInspectorBody").innerHTML = `
-        <div class="row-between">
-          <div style="font-size:1.04rem; font-weight:720;">${esc(v.title || v.topic)}</div>
-          <span class="badge b-ok">${esc(v.privacy || "private")}${v.publish_at_ist ? " · " + esc(v.publish_at_ist) : ""}</span>
-        </div>
-        ${(prevUrl || sheetUrl) ? `
-          <div class="media-row">
-            ${prevUrl ? `<img class="thumb-img" src="${prevUrl}" alt="Thumbnail" onclick="openLightbox(this.src)" />` : ""}
-            ${sheetUrl ? `<img class="sheet-img" src="${sheetUrl}" alt="QA Contact Sheet" title="Click to zoom full QA contact sheet" onclick="openLightbox(this.src)" />` : `<div class="sub">Contact sheet auto-attaches on next run.</div>`}
-          </div>
-        ` : `<div class="sub" style="font-size:0.78rem;">QA visual sheet auto-commits for every new Short produced after caching upgrade.</div>`}
-        <div class="spec-grid">
-          <div class="spec-box"><div class="spec-k">Resolution</div><div class="spec-v">${esc(resLabel)}</div></div>
-          <div class="spec-box"><div class="spec-k">Duration</div><div class="spec-v">${qa.duration_sec ? qa.duration_sec + "s" : "-"} (${qa.frames || "-"}f)</div></div>
-          <div class="spec-box"><div class="spec-k">Audio LUFS</div><div class="spec-v">${qa.lufs ?? "-15.0"} LUFS</div></div>
-          <div class="spec-box"><div class="spec-k">Category</div><div class="spec-v">${esc(v.niche)} (cat:${esc(v.category_id || "27")})</div></div>
-        </div>
-        <div style="font-size:0.81rem; color:var(--ink-soft); line-height:1.48; white-space:pre-wrap;">${esc(v.description || "Topic: " + v.topic)}</div>
-        ${(v.seo_hashtags || []).length ? `<div class="kw-row">${v.seo_hashtags.map(h => `<span class="kw" style="color:var(--blue);">${esc(h)}</span>`).join("")}</div>` : ""}
-        ${(v.seo_keywords || []).length ? `<div class="kw-row">${v.seo_keywords.slice(0, 12).map(k => `<span class="kw">${esc(k)}</span>`).join("")}</div>` : ""}
-        ${(v.lines || []).length ? `<details><summary style="cursor:pointer; font-size:0.78rem; color:var(--blue);">View ${v.lines.length}-line spoken script &amp; Critic (${v.critic_scores?.hook ?? "-"}/${v.critic_scores?.pacing ?? "-"}/${v.critic_scores?.payoff ?? "-"})</summary><div class="sub" style="margin-top:6px; white-space:pre-wrap;">${v.lines.map((l,i)=>`${i+1}. ${esc(l)}`).join("\n")}</div></details>` : ""}
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          ${v.video_id ? `<a class="btn blue" href="https://youtube.com/shorts/${esc(v.video_id)}" target="_blank" rel="noreferrer">Open Short (${esc(v.video_id)})</a>` : ""}
-          ${v.drive_url ? `<a class="btn ok" href="${esc(v.drive_url)}" target="_blank" rel="noreferrer">Google Drive Folder</a>` : ""}
-          ${v.log_file ? `<button class="btn" onclick="$('logFileSelect').value='${esc(v.log_file)}'; loadSelectedLog(); openDrawer('logs');">Full Log</button>` : ""}
-        </div>
-      `;
-    }
-
-    function openLightbox(src) { $("lightboxImg").src = src; $("lightbox").classList.add("open"); }
-
-    // ---------- Live Cloud Progress Monitor ----------
-    async function syncLiveWorkflowStatus() {
-      try {
-        const runs = await ghFetch("/actions/workflows/daily-shorts.yml/runs?per_page=1");
-        const r = runs.workflow_runs?.[0];
-        if (!r) return;
-        const jobs = await ghFetch(`/actions/runs/${r.id}/jobs`);
-        const steps = jobs.jobs?.[0]?.steps || [];
-        const map = { "st-setup":"pending", "st-research":"pending", "st-ai":"pending", "st-audio":"pending", "st-render":"pending", "st-upload":"pending" };
-        let pct = 0;
-
-        const runStep = steps.find(s => s.name.toLowerCase().includes("run youtube shorts"));
-        const setupDone = steps.filter(s => /setup|checkout|cache|install/i.test(s.name) && s.conclusion === "success").length >= 4;
-        if (setupDone) { map["st-setup"] = "done"; pct = 18; }
-        else if (r.status === "in_progress") { map["st-setup"] = "run"; pct = 10; }
-
-        if (runStep) {
-          if (runStep.conclusion === "success") {
-            ["st-research","st-ai","st-audio","st-render","st-upload"].forEach(k => map[k] = "done");
-            pct = 100;
-          } else if (runStep.conclusion === "failure") {
-            map["st-render"] = "fail"; pct = 0;
-          } else if (runStep.status === "in_progress") {
-            const elapsedSec = Math.max(1, (Date.now() - Date.parse(runStep.startedAt)) / 1000);
-            if (elapsedSec < 12) { map["st-research"] = "run"; pct = 26; }
-            else if (elapsedSec < 32) { map["st-research"] = "done"; map["st-ai"] = "run"; pct = 36; }
-            else if (elapsedSec < 62) { map["st-research"] = "done"; map["st-ai"] = "done"; map["st-audio"] = "run"; pct = 46; }
-            else {
-              map["st-research"] = "done"; map["st-ai"] = "done"; map["st-audio"] = "done"; map["st-render"] = "run";
-              pct = Math.min(94, 48 + Math.round(((elapsedSec - 62) / 680) * 46));
-            }
-          }
-        }
-        Object.entries(map).forEach(([id, st]) => { $(id).className = "st-pill" + (st === "done" ? " done" : st === "run" ? " run" : st === "fail" ? " fail" : ""); });
-
-        if (r.status === "completed") {
-          setProgress(r.conclusion === "success" ? 100 : pct, `Last Run #${r.run_number}: ${r.conclusion}`);
-          $("heroCurrentAction").textContent = `Last Run #${r.run_number} (${r.conclusion}) · Ready for next scheduled build (10:30 AM & 5:30 PM IST)`;
+      let pct = 0;
+      if (run.status === "completed") {
+        if (run.conclusion === "success") {
+          pct = 100;
+          stageIds.forEach(id => $(id).classList.add("done"));
+          $("runStateBadge").className = "badge ok";
+          $("runStateBadge").textContent = `Run #${run.run_number} Succeeded`;
+          $("heroActionTitle").textContent = `Run #${run.run_number} Complete`;
+          $("heroActionSub").textContent = "All pipeline stages finished cleanly and pushed updated history.";
         } else {
-          setProgress(pct, `Run #${r.run_number} Active`);
-          $("heroCurrentAction").textContent = `Currently Building Run #${r.run_number} on Ubuntu Cloud (${pct}%)...`;
+          pct = 0;
+          $("st-render").classList.add("fail");
+          $("runStateBadge").className = "badge bad";
+          $("runStateBadge").textContent = `Run #${run.run_number} ${run.conclusion || "Failed"}`;
+          $("heroActionTitle").textContent = `Run #${run.run_number} Stopped`;
+          $("heroActionSub").textContent = failedStep ? `Failed at step: ${failedStep.name}` : "Check step trace below.";
+          $("liveErrorText").textContent = `Run #${run.run_number} ${run.conclusion || "failed"}${failedStep ? ` at "${failedStep.name}"` : ""}`;
+          $("liveErrorBanner").style.display = "flex";
         }
-      } catch (_) {}
+      } else {
+        $("runStateBadge").className = "badge info";
+        $("runStateBadge").textContent = `Run #${run.run_number} Live`;
+        const mainStep = steps.find(s => s.name.includes("Autopilot"));
+        const setupDone = steps.slice(0, 7).every(s => s.conclusion === "success");
+        if (!setupDone) {
+          $("st-setup").classList.add("run");
+          pct = 14;
+          $("heroActionTitle").textContent = activeStep ? activeStep.name : "Starting Runner...";
+          $("heroActionSub").textContent = `Run #${run.run_number} preparing cached Ubuntu studio engine.`;
+        } else if (mainStep?.status === "in_progress") {
+          $("st-setup").classList.add("done");
+          const sec = Math.max(1, (Date.now() - Date.parse(mainStep.startedAt)) / 1000);
+          if (sec < 12) { $("st-research").classList.add("run"); pct = 26; }
+          else if (sec < 32) { $("st-research").classList.add("done"); $("st-ai").classList.add("run"); pct = 38; }
+          else if (sec < 65) { ["st-research","st-ai"].forEach(i=>$(i).classList.add("done")); $("st-audio").classList.add("run"); pct = 50; }
+          else { ["st-research","st-ai","st-audio"].forEach(i=>$(i).classList.add("done")); $("st-render").classList.add("run"); pct = Math.min(94, 52 + Math.round(((sec - 65) / 560) * 42)); }
+          $("heroActionTitle").textContent = `Generating Short (${Math.round(sec)}s elapsed)`;
+          $("heroActionSub").textContent = `Run #${run.run_number} live in Remotion 3D + Audio + Upload step.`;
+        } else {
+          stageIds.slice(0, 5).forEach(i => $(i).classList.add("done"));
+          $("st-upload").classList.add("run");
+          pct = 96;
+          $("heroActionTitle").textContent = activeStep ? activeStep.name : "Finishing Up...";
+          $("heroActionSub").textContent = "Committing updated history, QA contact sheets, and logs.";
+        }
+      }
+      setMeter(pct);
+
+      $("runStepsSummary").innerHTML = steps.slice(0, 12).map(s => {
+        const mark = s.conclusion === "success" ? "OK" : s.conclusion === "failure" ? "ERR" : s.status === "in_progress" ? "RUN" : "...";
+        const cls = s.conclusion === "failure" ? "color:#fda4af" : s.status === "in_progress" ? "color:#93c5fd" : s.conclusion === "success" ? "color:#6ee7b7" : "color:var(--ink-muted)";
+        return `<div style="display:flex;justify-content:space-between;gap:10px;"><span style="${cls};font-weight:700;">[${mark}]</span><span style="flex:1;">${esc(s.name)}</span><span class="sub">${s.status}</span></div>`;
+      }).join("");
     }
 
-    // ---------- 1-Click Search Ideas & Launch ----------
-    async function searchIdeasNow() {
-      const q = $("quickIdeaInput").value.trim();
-      const drawer = $("ideaResultsDrawer");
-      drawer.classList.add("open");
-      $("ideaGrid").innerHTML = '<div class="spec-box"><div class="sub">Searching fresh viral topics...</div></div>';
-      const gKey = ($("kGemini").value || "").split(/[\n,;]+/).map(s=>s.trim()).filter(Boolean)[0];
+    async function loadLogFile(name) {
+      if (!name) return;
+      try {
+        const { text } = await readRepoFileMeta(`logs/${name}`);
+        $("logBox").textContent = text;
+      } catch (e) { $("logBox").textContent = `Could not read ${name}: ${e.message}`; }
+    }
+
+    // ---------- Dispatch & Autopilot Switch ----------
+    async function toggleAutopilot() {
+      const pause = cachedWorkflowState === "active";
+      try {
+        await ghFetch(`/actions/workflows/daily-shorts.yml/${pause ? "disable" : "enable"}`, { method: "PUT" });
+        await syncWorkflowToggle();
+        showToast(pause ? "24/7 Autopilot paused" : "24/7 Autopilot enabled", "ok");
+      } catch (e) { showToast(`Toggle error: ${e.message}`, "bad"); }
+    }
+
+    async function dispatchCloudRun({ niche = "", topic = "", resMode = "2k", count = "1", testMode = false }) {
+      try {
+        await ghFetch("/actions/workflows/daily-shorts.yml/dispatches", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ref: "main",
+            inputs: {
+              niche,
+              custom_topic: topic,
+              privacy: "scheduled",
+              resolution: resMode,
+              count: String(count),
+              test_mode: testMode ? "true" : "false"
+            }
+          })
+        });
+        showToast(testMode ? "15s dry-run launched!" : `Cloud Short build (${count}x ${resMode.toUpperCase()}) started!`, "ok");
+        setTimeout(() => syncRunsAndLogs(), 3500);
+      } catch (e) { showToast(`Dispatch error: ${e.message}`, "bad"); }
+    }
+
+    function triggerRunFromBar() {
+      dispatchCloudRun({
+        topic: $("quickTopicInput").value.trim(),
+        resMode: $("optRes").value,
+        count: $("optCount").value,
+        testMode: $("optMode").value === "test"
+      });
+    }
+
+    async function searchIdeasLive() {
+      const q = $("quickTopicInput").value.trim();
+      $("ideaTray").style.display = "grid";
+      $("ideaResults").innerHTML = '<div class="sub">Searching fresh ideas...</div>';
+      const gKey = sessionAuth?.geminiKey || $("secGemini").value.split(/[\n,;]+/).map(s=>s.trim()).find(Boolean) || "";
       const ideas = [];
 
       if (gKey) {
         try {
-          const used = (cachedHistory.uploaded || []).map(x => x.topic || x.title).slice(-25);
-          const prompt = `Generate 6 viral YouTube Shorts story ideas ${q ? `about "${q}"` : "across business, weird history, science, tech fails"}. Exclude anything similar to: ${JSON.stringify(used)}. Return strict JSON: {"ideas":[{"niche":"hidden_business|bizarre_history|mindblowing_science|tech_gaming_fails","topic":"...","why":"..."}]}`;
-          const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent?key=${encodeURIComponent(gKey)}`, {
-            method:"POST", headers:{"Content-Type":"application/json"},
-            body: JSON.stringify({ contents:[{role:"user",parts:[{text:prompt}]}], generationConfig:{responseMimeType:"application/json",temperature:0.9} })
+          const used = (cachedHistory.uploaded || []).map(u => u.topic || u.title).slice(-25);
+          const prompt = `Generate 6 counterintuitive viral YouTube Shorts topics ${q ? `related to "${q}"` : "across hidden business, bizarre true history, everyday science, and tech fails"}. Avoid: ${JSON.stringify(used)}. Strict JSON: {"ideas":[{"niche":"hidden_business|bizarre_history|mindblowing_science|tech_gaming_fails","topic":"...","why":"..."}]}`;
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${encodeURIComponent(gKey)}`, {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.9 } })
           });
-          if (r.ok) {
-            const parsed = JSON.parse((await r.json())?.candidates?.[0]?.content?.parts?.[0]?.text || "{}");
+          if (res.ok) {
+            const parsed = JSON.parse((await res.json())?.candidates?.[0]?.content?.parts?.[0]?.text || "{}");
             (parsed.ideas || []).forEach(x => ideas.push(x));
           }
         } catch (_) {}
       }
-      if (!ideas.length && cachedNiches) {
-        for (const nKey of (cachedNiches.rotation_order || [])) {
-          for (const t of (cachedNiches.niches[nKey]?.starter_topics || []).slice(0, 2)) {
-            if (!q || t.toLowerCase().includes(q.toLowerCase())) ideas.push({ niche: nKey, topic: t, why: cachedNiches.niches[nKey].label });
+
+      if (!ideas.length && cachedNiches?.niches) {
+        for (const k of (cachedNiches.rotation_order || [])) {
+          for (const t of (cachedNiches.niches[k]?.starter_topics || [])) {
+            if (!q || t.toLowerCase().includes(q.toLowerCase())) ideas.push({ niche: k, topic: t, why: cachedNiches.niches[k].label });
           }
         }
       }
-      if (!ideas.length) {
-        ideas.push(
-          { niche: "hidden_business", topic: "Why IKEA Makes You Walk Through a Deliberate Maze", why: "Pricing & store psychology" },
-          { niche: "bizarre_history", topic: "The Day Pepsi Briefly Owned the Sixth Largest Navy on Earth", why: "Bizarre true history" },
-          { niche: "mindblowing_science", topic: "Why Your Brain Deletes Forty Minutes of Vision Every Day", why: "Everyday mind-blower" }
-        );
+
+      $("ideaResults").innerHTML = ideas.slice(0, 6).map(it => `
+        <div class="glass-sub" style="padding:14px;display:grid;gap:8px;align-content:space-between;">
+          <span class="badge info">${esc(it.niche)}</span>
+          <div style="font-weight:660;font-size:0.88rem;">${esc(it.topic)}</div>
+          <div class="sub" style="font-size:0.75rem;">${esc(it.why || "")}</div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn solid" style="flex:1;padding:7px 10px;font-size:0.76rem;" onclick="dispatchCloudRun({niche:'${esc(it.niche)}',topic:'${esc(it.topic).replace(/'/g,"\\'")}',resMode:$('optRes').value})">Make Now</button>
+            <button class="btn" style="padding:7px 10px;font-size:0.76rem;" onclick="queueTopicDirectly('${esc(it.topic).replace(/'/g,"\\'")}')">+ Queue</button>
+          </div>
+        </div>
+      `).join("") || '<div class="sub">No matching ideas found. Type any custom topic and click Make!</div>';
+    }
+
+    async function queueTopicDirectly(topic) {
+      if (!cachedNiches) return;
+      cachedNiches.user_overrides = cachedNiches.user_overrides || {};
+      cachedNiches.user_overrides.custom_ideas = cachedNiches.user_overrides.custom_ideas || [];
+      cachedNiches.user_overrides.custom_ideas.push(topic);
+      renderCustomEditor();
+      await saveNichesOverrides();
+    }
+
+    // ---------- Videos Page ----------
+    function switchVideoTab(tab) {
+      activeVideoTab = tab;
+      document.querySelectorAll("[data-vtab]").forEach(b => b.classList.toggle("active", b.dataset.vtab === tab));
+      renderVideosTab();
+    }
+
+    async function renderVideosTab() {
+      const container = $("videoContainer");
+      const all = (cachedHistory.uploaded || []).slice().reverse();
+      if (activeVideoTab === "pending") {
+        const queued = (cachedNiches?.user_overrides?.custom_ideas || []).map((t, i) => ({ topic: t, kind: "Custom Queue #" + (i + 1) }));
+        const order = cachedNiches?.rotation_order || [];
+        const nextN = order[(Number(cachedHistory.last_niche_index ?? -1) + 1) % Math.max(1, order.length)];
+        const bank = (cachedNiches?.niches?.[nextN]?.starter_topics || []).slice(0, 4).map(t => ({ topic: t, kind: `Auto Rotation (${nextN})` }));
+        const combined = [...queued, ...bank];
+        $("videoTabCount").textContent = `${combined.length} upcoming`;
+        container.innerHTML = combined.map(it => `
+          <div class="glass vid-card" onclick="dispatchCloudRun({topic:'${esc(it.topic).replace(/'/g,"\\'")}',resMode:$('optRes').value})">
+            <span class="badge info">${esc(it.kind)}</span>
+            <div class="title-md">${esc(it.topic)}</div>
+            <div class="sub">Click card to launch build immediately</div>
+          </div>
+        `).join("") || '<div class="sub">Queue empty. Add custom ideas in Custom tab.</div>';
+        return;
       }
 
-      $("ideaGrid").innerHTML = ideas.slice(0, 6).map(it => `
-        <div class="spec-box" style="padding:13px; display:grid; gap:8px; align-content:space-between;">
-          <span class="badge b-info">${esc(it.niche)}</span>
-          <div style="font-weight:680; font-size:0.9rem;">${esc(it.topic)}</div>
-          <div class="sub" style="font-size:0.75rem;">${esc(it.why || "")}</div>
-          <button class="btn solid" style="padding:7px 12px; font-size:0.76rem;" onclick="closeDrawer('ideaResultsDrawer'); triggerAutopilotNow('${esc(it.niche)}','${esc(it.topic).replace(/'/g,"\\'")}','scheduled',$('quickRes').value)">Make &amp; Schedule</button>
-        </div>
-      `).join("");
-    }
+      const items = activeVideoTab === "scheduled"
+        ? all.filter(v => v.publish_at_ist || v.privacy === "private" || v.privacy === "scheduled")
+        : all;
+      $("videoTabCount").textContent = `${items.length} videos`;
+      if (!items.length) {
+        container.innerHTML = `<div class="sub">No ${activeVideoTab} videos recorded yet.</div>`;
+        return;
+      }
 
-    function makeFromSearchBar() {
-      const topic = $("quickIdeaInput").value.trim();
-      triggerAutopilotNow("", topic, "scheduled", $("quickRes").value);
-    }
+      container.innerHTML = items.map((v, idx) => {
+        const realIdx = cachedHistory.uploaded.indexOf(v);
+        return `
+          <div class="glass vid-card" onclick="openVideoModal(${realIdx})">
+            <div class="vid-thumb" id="vthumb-${realIdx}"><span class="sub">Loading...</span></div>
+            <div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+              <span class="badge ok">${esc(v.resolution || "2K")}</span>
+              <span class="badge">${esc(v.publish_at_ist || v.date)}</span>
+            </div>
+            <div class="title-md" style="font-size:0.93rem;">${esc(v.title || v.topic)}</div>
+            <div class="sub" style="font-size:0.75rem;">${esc(v.niche)} · ${v.qa_metrics?.lufs ? esc(v.qa_metrics.lufs) : "Verified"}</div>
+          </div>
+        `;
+      }).join("");
 
-    async function triggerAutopilotNow(niche, topic, privacy, resMode) {
-      if (!$("ghToken").value.trim()) { openDrawer("connect"); showToast("Connect GitHub PAT first", "warn"); return; }
-      try {
-        await ghFetch("/actions/workflows/daily-shorts.yml/dispatches", {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ref: "main", inputs: { niche: niche||"", topic: topic||"", privacy: privacy||"scheduled", scale: "0.5", resolution: resMode||"2k" } })
-        });
-        showToast("Cloud production started!");
-        setProgress(12, "Queued on Ubuntu Cloud");
-        for (let i = 0; i < 65; i++) {
-          await new Promise(r => setTimeout(r, 12000));
-          await syncLiveWorkflowStatus();
-          const runs = await ghFetch("/actions/workflows/daily-shorts.yml/runs?per_page=1");
-          if (runs.workflow_runs?.[0]?.status === "completed") { await refreshCloudState(); break; }
+      for (const v of items) {
+        const realIdx = cachedHistory.uploaded.indexOf(v);
+        if (v.preview_img) {
+          readRepoImageB64(v.preview_img).then(src => {
+            const box = $(`vthumb-${realIdx}`);
+            if (box && src) box.innerHTML = `<img src="${src}" alt="${esc(v.title)}" />`;
+          }).catch(() => {});
         }
-      } catch (err) { showToast(err.message, "bad"); }
+      }
     }
 
-    // ---------- Key Vault & Model Tests ----------
-    const parseKeys = t => t.split(/[\n,;]+/).map(s=>s.trim()).filter(Boolean);
-    async function saveAllSecretsToGitHub() {
-      if (!$("ghToken").value.trim()) { showToast("Connect GitHub PAT first", "warn"); return; }
-      const pairs = [["GEMINI_KEYS",$("kGemini").value.trim()],["GROQ_KEYS",$("kGroq").value.trim()],["NVIDIA_KEYS",$("kNvidia").value.trim()],["OPENROUTER_KEYS",$("kOpenrouter").value.trim()],["OPENAI_KEYS",$("kOpenai").value.trim()],["DISCORD_WEBHOOK_URL",$("kDiscord").value.trim()]].filter(([,v])=>v);
-      if (!pairs.length) { showToast("Paste at least one key", "warn"); return; }
+    async function openVideoModal(idx) {
+      const v = cachedHistory.uploaded?.[idx];
+      if (!v) return;
+      $("mMeta").textContent = `${v.date || ""} · ${v.niche || ""} · ID ${v.video_id || ""}`;
+      $("mTitle").textContent = v.title || v.topic || "Untitled";
+      $("mBadges").innerHTML = [
+        v.resolution ? `<span class="badge ok">${esc(v.resolution)}</span>` : "",
+        v.publish_at_ist ? `<span class="badge info">Scheduled: ${esc(v.publish_at_ist)}</span>` : "",
+        v.qa_metrics?.lufs ? `<span class="badge">${esc(v.qa_metrics.lufs)} LUFS</span>` : "",
+        v.qa_metrics?.held_pct ? `<span class="badge">Motion: ${esc(v.qa_metrics.held_pct)} held</span>` : ""
+      ].filter(Boolean).join("");
+      $("mDesc").textContent = v.description || "(No description stored)";
+      const allTags = [...(v.seo_hashtags || []), ...(v.seo_keywords || [])];
+      $("mTags").innerHTML = allTags.map(t => `<span class="tag-chip">${esc(t)}</span>`).join("") || '<span class="sub">None recorded</span>';
+      $("mScript").textContent = (v.lines || []).join("\n") || "(Script not saved for older build)";
+      $("mYtLink").style.display = v.url ? "inline-flex" : "none";
+      if (v.url) $("mYtLink").href = v.url;
+      $("mDriveLink").style.display = v.drive_url ? "inline-flex" : "none";
+      if (v.drive_url) $("mDriveLink").href = v.drive_url;
+
+      $("mQaWrap").style.display = "none";
+      $("videoModal").classList.add("open");
+      if (v.sheet_img) {
+        try {
+          const src = await readRepoImageB64(v.sheet_img);
+          if (src) { $("mQaImg").src = src; $("mQaWrap").style.display = "grid"; }
+        } catch (_) {}
+      }
+    }
+    function closeVideoModal() { $("videoModal").classList.remove("open"); }
+
+    // ---------- Customize Page (niches.json overrides) ----------
+    function renderCustomEditor() {
+      const ov = cachedNiches?.user_overrides || {};
+      const ideas = ov.custom_ideas || [];
+      $("custIdeaCount").textContent = String(ideas.length);
+      $("customIdeaList").innerHTML = ideas.map((t, i) => `
+        <div class="queue-item">
+          <span style="font-size:0.84rem;">${i + 1}. ${esc(t)}</span>
+          <button class="btn icon-only" style="width:30px;height:30px;" onclick="removeCustomIdea(${i})" title="Remove"><svg class="svg-ic svg-sm"><use href="#ic-x"/></svg></button>
+        </div>
+      `).join("") || '<div class="sub">No custom ideas queued right now.</div>';
+
+      const kws = ov.custom_keywords || [];
+      $("kwChips").innerHTML = kws.map((k, i) => `<span class="tag-chip">${esc(k)}<button onclick="removeChip('custom_keywords',${i})"><svg class="svg-ic svg-sm" style="width:12px;height:12px;"><use href="#ic-x"/></svg></button></span>`).join("") || '<span class="sub">No custom keywords yet.</span>';
+
+      const tags = ov.custom_hashtags || [];
+      $("tagChips").innerHTML = tags.map((k, i) => `<span class="tag-chip">${esc(k)}<button onclick="removeChip('custom_hashtags',${i})"><svg class="svg-ic svg-sm" style="width:12px;height:12px;"><use href="#ic-x"/></svg></button></span>`).join("") || '<span class="sub">No custom hashtags yet.</span>';
+    }
+
+    function addCustomIdea() {
+      const val = $("newIdeaInput").value.trim();
+      if (!val || !cachedNiches) return;
+      cachedNiches.user_overrides = cachedNiches.user_overrides || {};
+      cachedNiches.user_overrides.custom_ideas = cachedNiches.user_overrides.custom_ideas || [];
+      cachedNiches.user_overrides.custom_ideas.push(val);
+      $("newIdeaInput").value = "";
+      renderCustomEditor();
+    }
+    function removeCustomIdea(i) {
+      cachedNiches.user_overrides.custom_ideas.splice(i, 1);
+      renderCustomEditor();
+    }
+    function addChips(field, inputId) {
+      const raw = $(inputId).value;
+      if (!raw.trim() || !cachedNiches) return;
+      cachedNiches.user_overrides = cachedNiches.user_overrides || {};
+      const list = cachedNiches.user_overrides[field] = cachedNiches.user_overrides[field] || [];
+      raw.split(",").map(s => s.trim()).filter(Boolean).forEach(item => {
+        if (field === "custom_hashtags" && !item.startsWith("#")) item = "#" + item;
+        if (!list.includes(item)) list.push(item);
+      });
+      $(inputId).value = "";
+      renderCustomEditor();
+    }
+    function removeChip(field, i) {
+      cachedNiches.user_overrides[field].splice(i, 1);
+      renderCustomEditor();
+    }
+
+    async function saveNichesOverrides() {
+      if (!cachedNiches) return;
+      $("saveCustomBtn").disabled = true;
+      try {
+        const latest = await readRepoFileMeta("niches.json");
+        cachedNiches.user_overrides.default_resolution = $("custDefRes").value;
+        cachedNiches.user_overrides.default_privacy = $("custDefPriv").value;
+        const bodyJson = JSON.stringify(cachedNiches, null, 2) + "\n";
+        const b64 = btoa(unescape(encodeURIComponent(bodyJson)));
+        const put = await ghFetch("/contents/niches.json", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: "Update user_overrides via Web Control Center", content: b64, sha: latest.sha })
+        });
+        cachedNichesSha = put.content.sha;
+        showToast("Customization saved to GitHub!", "ok");
+        await syncNiches();
+      } catch (e) { showToast(`Save failed: ${e.message}`, "bad"); }
+      $("saveCustomBtn").disabled = false;
+    }
+
+    // ---------- Keys & Models ----------
+    function saveLocalGemini() {
+      const first = $("secGemini").value.split(/[\n,;]+/).map(s=>s.trim()).find(Boolean) || "";
+      sessionAuth.geminiKey = first;
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(sessionAuth));
+      if (localStorage.getItem(DEVICE_KEY)) localStorage.setItem(DEVICE_KEY, JSON.stringify(sessionAuth));
+      showToast("Gemini key cached for browser Idea Search", "ok");
+    }
+
+    async function saveAllSecrets() {
+      const gem = $("secGemini").value.split(/[\n,;]+/).map(s=>s.trim()).filter(Boolean);
+      const yt = $("secYouTube").value.trim();
+      const gd = $("secDrive").value.trim();
+      if (!gem.length && !yt && !gd) { showToast("Paste at least one secret first", "warn"); return; }
+      $("secretStatus").textContent = "Encrypting with BLAKE2b + NaCl SealedBox...";
       try {
         const pk = await ghFetch("/actions/secrets/public-key");
-        for (const [name, val] of pairs) {
-          await ghFetch(`/actions/secrets/${name}`, { method:"PUT", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ encrypted_value: sealSecretBase64(val, pk.key), key_id: pk.key_id }) });
+        const pushSec = async (name, val) => {
+          await ghFetch(`/actions/secrets/${name}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ encrypted_value: sealSecretBase64(val, pk.key), key_id: pk.key_id })
+          });
+        };
+        const saved = [];
+        if (gem.length) { await pushSec("GEMINI_KEYS", JSON.stringify(gem)); saved.push("GEMINI_KEYS"); saveLocalGemini(); }
+        if (yt) { await pushSec("YOUTUBE_TOKEN_JSON", yt); saved.push("YOUTUBE_TOKEN_JSON"); }
+        if (gd) { await pushSec("GDRIVE_TOKEN_JSON", gd); saved.push("GDRIVE_TOKEN_JSON"); }
+        $("secretStatus").textContent = `Updated Secrets: ${saved.join(", ")}`;
+        showToast("Secrets encrypted & uploaded!", "ok");
+      } catch (e) {
+        $("secretStatus").textContent = `Error: ${e.message}`;
+        showToast(`Secret error: ${e.message}`, "bad");
+      }
+    }
+
+    async function testModelsLive() {
+      const k = $("secGemini").value.split(/[\n,;]+/).map(s=>s.trim()).find(Boolean) || sessionAuth?.geminiKey;
+      if (!k) { showToast("Paste a Gemini API key first", "warn"); return; }
+      const models = ["gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-2.5-pro"];
+      $("liveProbeOut").textContent = "Probing Gemini API models...\n";
+      for (const m of models) {
+        const t0 = performance.now();
+        try {
+          const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(k)}`, {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "Reply OK" }] }], generationConfig: { maxOutputTokens: 8 } })
+          });
+          const ms = Math.round(performance.now() - t0);
+          $("liveProbeOut").textContent += `[${r.ok ? "OK" : "HTTP " + r.status}] ${m} (${ms}ms)\n`;
+        } catch (err) {
+          $("liveProbeOut").textContent += `[ERR] ${m}: ${err.message}\n`;
         }
-        $("modelHealthBox").textContent = `Encrypted & saved: ${pairs.map(p=>p[0]).join(", ")}`;
-        showToast("Secrets saved to GitHub");
-      } catch (err) { showToast(err.message, "bad"); }
-    }
-
-    async function testPastedKeysInBrowser() {
-      const lines = []; const gKeys = parseKeys($("kGemini").value);
-      if (!gKeys.length && !parseKeys($("kGroq").value).length && !parseKeys($("kOpenrouter").value).length) {
-        $("modelHealthBox").textContent = "Paste keys above first (note: NVIDIA NIM requires Cloud Healthcheck due to CORS)."; return;
-      }
-      $("modelHealthBox").textContent = "Probing keys live...";
-      for (let i = 0; i < gKeys.length; i++) {
-        for (const m of ["gemini-3.5-flash-lite", "gemini-3-flash-preview", "gemini-flash-lite-latest"]) {
-          const t0 = performance.now();
-          const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(gKeys[i])}`, {
-            method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ contents:[{role:"user",parts:[{text:'Reply JSON {"ok":true}'}]}], generationConfig:{responseMimeType:"application/json"} })
-          }).catch(() => null);
-          lines.push(`[${r?.ok ? "OK" : "ERR " + (r?.status||"net")}] gemini#${i+1}/${m} (${Math.round(performance.now()-t0)}ms)`);
-        }
-      }
-      $("modelHealthBox").textContent = lines.join("\n") || "Use Run Cloud Healthcheck to probe Groq/NVIDIA/OpenRouter.";
-    }
-
-    async function triggerModelHealthWorkflow() {
-      if (!$("ghToken").value.trim()) { showToast("Connect GitHub PAT first", "warn"); return; }
-      await ghFetch("/actions/workflows/test-models.yml/dispatches", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ref:"main"}) });
-      $("modelHealthBox").textContent = "Cloud model test queued (~20s)...";
-      for (let i = 0; i < 12; i++) {
-        await new Promise(r=>setTimeout(r,6000));
-        const runs = await ghFetch("/actions/workflows/test-models.yml/runs?per_page=1");
-        if (runs.workflow_runs?.[0]?.status === "completed") { await refreshCloudState(); break; }
       }
     }
 
-    if (savedRepo && savedTok) connectGitHub();
+    // ---------- Shareable Encrypted Private Link ----------
+    async function generateShareLink() {
+      const pass = $("sharePass").value;
+      if (!pass || pass.length < 4) { showToast("Choose a passcode (4+ chars)", "warn"); return; }
+      const pat = $("shareCustomPat").value.trim() || sessionAuth.pat;
+      const blob = await encryptPayload({ repo: sessionAuth.repo, pat, geminiKey: sessionAuth.geminiKey || "" }, pass);
+      const url = `${location.origin}${location.pathname}#access=${blob}`;
+      $("shareUrlOut").value = url;
+      $("shareResultWrap").style.display = "grid";
+      showToast("Shareable encrypted link created!", "ok");
+    }
+    function copyShareUrl() {
+      navigator.clipboard.writeText($("shareUrlOut").value);
+      showToast("Link copied to clipboard", "ok");
+    }
+
+    initGate();
   </script>
 </body>
 </html>
