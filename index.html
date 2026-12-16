@@ -435,7 +435,7 @@
             <div class="stage-node" id="st-upload"><span class="stage-step">Step 6</span><span class="stage-name">YouTube Peak Upload</span></div>
           </div>
           <div class="btn-row">
-            <button class="btn btn-gemini" onclick="triggerAutopilotNow('', '', 'scheduled', '0.6667')">1-Click Make &amp; Schedule Best Short Now</button>
+            <button class="btn btn-gemini" onclick="triggerAutopilotNow('', '', 'scheduled', '2k')">1-Click Make &amp; Schedule Best 2K Short Now</button>
             <button class="btn" onclick="syncLiveWorkflowStatus()">Poll Latest Cloud Run</button>
           </div>
           <div class="console" id="runStatus">Cloud runs automatically at 10:30 AM IST &amp; 5:30 PM IST (and drops on YouTube at peak hours). Click above anytime to test or add an extra Short!</div>
@@ -481,10 +481,11 @@
             </select>
           </div>
           <div class="field">
-            <label for="studioScale">Render Quality &amp; Speed</label>
+            <label for="studioScale">Output Resolution (Fast 2K / 4K)</label>
             <select id="studioScale">
-              <option value="0.6667">720p HD Fast (~3 min · Recommended)</option>
-              <option value="1.0">1080p Full HD (~8-12 min)</option>
+              <option value="2k">2K (1440×2560) · Fast WebGL + Lanczos (Recommended)</option>
+              <option value="4k">4K (2160×3840) · Fast WebGL + Lanczos Ultra</option>
+              <option value="1080p">1080p (1080×1920)</option>
             </select>
           </div>
         </div>
@@ -645,12 +646,12 @@
             <div class="er-box">
               <div class="er-head"><span>Profile Picture</span><span>800×800 PNG</span></div>
               <div class="er-row">youtube_pfp.png</div>
-              <div class="er-row">Liquid Glass play-prism with luminous Gemini spark on Obsidian black. Crisp even at tiny mobile comment icon sizes.</div>
+              <div class="er-row">Stylized cartoon character bust in blue blazer &amp; top hat matching your animated Shorts, golden sunset Eiffel backdrop, zero text.</div>
             </div>
             <div class="er-box">
               <div class="er-head"><span>Channel Banner</span><span>2560×1440 PNG</span></div>
               <div class="er-row">youtube_banner.png</div>
-              <div class="er-row">Safe-zone centered "CURIOFORGE" glass horizon so mobile, desktop, and TV crops align cleanly.</div>
+              <div class="er-row">Full cartoon Shorts characters, crates, coins, Eiffel silhouette &amp; vibing central "SUBSCRIBE" badge (no channel name text).</div>
             </div>
           </div>
           <p class="note" style="margin-top:12px;">Upload both in 10 seconds at <a href="https://studio.youtube.com/" target="_blank" rel="noreferrer">YouTube Studio</a> → <strong>Customization → Profile</strong> (YouTube Data API does not permit headless PFP replacement).</p>
@@ -934,7 +935,8 @@
           ${tagsHtml ? `<div class="tag-cloud">${tagsHtml}</div>` : ""}
           ${linesHtml}
           <div class="btn-row" style="margin-top:4px;">
-            ${v.video_id ? `<a class="btn btn-gemini" style="padding:7px 13px; font-size:0.78rem;" href="https://youtube.com/shorts/${esc(v.video_id)}" target="_blank" rel="noreferrer">Open on YouTube (${esc(v.video_id)})</a>` : ""}
+            ${v.video_id ? `<a class="btn btn-gemini" style="padding:7px 13px; font-size:0.78rem;" href="https://youtube.com/shorts/${esc(v.video_id)}" target="_blank" rel="noreferrer">YouTube (${esc(v.video_id)})</a>` : ""}
+            ${v.drive_url ? `<a class="btn btn-mint" style="padding:7px 13px; font-size:0.78rem;" href="${esc(v.drive_url)}" target="_blank" rel="noreferrer">Google Drive</a>` : ""}
             ${v.log_file ? `<button class="btn" style="padding:7px 13px; font-size:0.78rem;" onclick="openSpecificLog('${esc(v.log_file)}')">Open Daily Log</button>` : ""}
           </div>
         </div>`;
@@ -964,7 +966,7 @@
         <div class="idea-card">
           <div class="head" style="margin-bottom:0;"><span class="badge b-info">${esc(it.niche)} · cat:${esc(it.cat)}</span></div>
           <div style="font-weight:650;">${esc(it.topic)}</div>
-          <button class="btn btn-gemini" style="padding:7px 12px; font-size:0.78rem;" onclick="triggerAutopilotNow('${esc(it.niche)}','${esc(it.topic).replace(/'/g,"\\'")}', 'scheduled', '0.6667')">Make &amp; Schedule This Now</button>
+          <button class="btn btn-gemini" style="padding:7px 12px; font-size:0.78rem;" onclick="triggerAutopilotNow('${esc(it.niche)}','${esc(it.topic).replace(/'/g,"\\'")}', 'scheduled', '2k')">Make &amp; Schedule This Now</button>
         </div>
       `).join("") || '<div class="vid-card"><div class="vid-desc">Starter pool finished—autopilot will auto-generate fresh AI topics on next run!</div></div>';
     }
@@ -1069,13 +1071,13 @@
       } catch (_) {}
     }
 
-    async function triggerAutopilotNow(niche, topic, privacy, scale) {
+    async function triggerAutopilotNow(niche, topic, privacy, resMode) {
       if (!$("ghToken").value.trim()) { showToast("Connect your GitHub PAT in Command first", "warn"); return; }
       $("runStatus").textContent = "Dispatching daily-shorts.yml on GitHub Actions...";
       try {
         await ghFetch("/actions/workflows/daily-shorts.yml/dispatches", {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ref: "main", inputs: { niche: niche || "", topic: topic || "", privacy: privacy || "scheduled", scale: scale || "0.6667" } })
+          body: JSON.stringify({ ref: "main", inputs: { niche: niche || "", topic: topic || "", privacy: privacy || "scheduled", scale: "1.0", resolution: resMode || "2k" } })
         });
         showToast("Cloud Short started! Polling live steps...");
         for (let i = 0; i < 45; i++) {
