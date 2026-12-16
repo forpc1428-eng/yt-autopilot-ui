@@ -765,6 +765,15 @@
               <button class="btn ok" onclick="copyShareUrl()">Copy Share Link</button>
             </div>
 
+            <div style="border-top:1px solid var(--border-soft);padding-top:14px;display:grid;gap:10px;">
+              <div class="title-md">Change Device Passcode</div>
+              <div class="sub">Updates the passcode protecting saved credentials on this browser without resetting your PAT.</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <input id="newDevicePass" class="input" type="password" style="flex:1;min-width:170px;" placeholder="Enter new passcode (4+ chars)" />
+                <button class="btn" onclick="changeDevicePasscode()">Update Passcode</button>
+              </div>
+            </div>
+
             <div style="border-top:1px solid var(--border-soft);padding-top:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
               <div class="sub">Lock this browser session immediately</div>
               <button class="btn danger" onclick="lockSessionNow()">Lock Now</button>
@@ -1548,6 +1557,16 @@
     function copyShareUrl() {
       navigator.clipboard.writeText($("shareUrlOut").value);
       showToast("Link copied to clipboard", "ok");
+    }
+
+    async function changeDevicePasscode() {
+      const nextPass = $("newDevicePass").value;
+      if (!nextPass || nextPass.length < 4) { showToast("Passcode must be at least 4 characters", "warn"); return; }
+      if (!sessionAuth?.pat) { showToast("Unlock studio first", "warn"); return; }
+      const sealed = await encryptPayload(sessionAuth, nextPass);
+      localStorage.setItem(VAULT_KEY, sealed);
+      $("newDevicePass").value = "";
+      showToast("Device passcode updated!", "ok");
     }
 
     initGate();
