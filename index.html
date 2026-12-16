@@ -1077,7 +1077,7 @@
       try {
         await ghFetch("/actions/workflows/daily-shorts.yml/dispatches", {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ref: "main", inputs: { niche: niche || "", topic: topic || "", privacy: privacy || "scheduled", scale: "1.0", resolution: resMode || "2k" } })
+          body: JSON.stringify({ ref: "main", inputs: { niche: niche || "", topic: topic || "", privacy: privacy || "scheduled", scale: "0.5", resolution: resMode || "2k" } })
         });
         showToast("Cloud Short started! Polling live steps...");
         for (let i = 0; i < 45; i++) {
