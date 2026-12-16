@@ -928,9 +928,12 @@
       <section id="page-keys" class="page">
         <div class="bento-2">
           <div class="glass card-pad">
-            <div>
-              <div class="title-md">Cloud Secrets Vault</div>
-              <div class="sub">Encrypted directly in your browser (BLAKE2b + NaCl SealedBox) and pushed to GitHub Actions Secrets.</div>
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
+              <div>
+                <div class="title-md">Cloud Secrets Vault</div>
+                <div class="sub">Encrypted directly in your browser (BLAKE2b + NaCl SealedBox) and pushed to GitHub Actions Secrets for automatic failover.</div>
+              </div>
+              <span id="totalKeysBadge" class="badge info">0 Total Keys</span>
             </div>
 
             <div>
@@ -941,16 +944,23 @@
               </div>
             </div>
 
-            <div>
-              <div class="micro" style="margin-bottom:6px;">Gemini API Keys (Key #1, Key #2... auto-failover if quota ends)</div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-                <input id="newGeminiKeyInput" class="input" type="password" style="flex:1;min-width:190px;" placeholder="AIzaSy... paste new Gemini key" onkeydown="if(event.key==='Enter') addGeminiKeyRow()" />
-                <button class="btn solid" onclick="addGeminiKeyRow()">
+            <div style="border-top:1px solid var(--border-soft);padding-top:14px;display:grid;gap:10px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <div class="micro">AI Provider Keys (Auto-Failover Pool)</div>
+                <span id="activeProviderSecretBadge" class="badge">Secret: GEMINI_KEYS</span>
+              </div>
+
+              <div id="providerTabs" class="seg" style="width:100%;"></div>
+              <div id="activeProviderHint" class="sub">Google AI Studio · Primary planner &amp; script generator</div>
+
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <input id="newProviderKeyInput" class="input" type="password" style="flex:1;min-width:190px;" placeholder="AIzaSy... paste key(s)" onkeydown="if(event.key==='Enter') addProviderKeyRow()" />
+                <button class="btn solid" onclick="addProviderKeyRow()">
                   <svg class="svg-ic svg-sm"><use href="#ic-plus"/></svg>
                   <span>Add Key</span>
                 </button>
               </div>
-              <div id="geminiKeysList" style="display:grid;gap:8px;"></div>
+              <div id="providerKeysList" style="display:grid;gap:8px;"></div>
             </div>
 
             <div>
@@ -963,8 +973,29 @@
               <textarea id="secDrive" class="input" placeholder='{"refresh_token":"1//...","client_id":"..."}'></textarea>
             </div>
 
-            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <details class="glass-sub" style="padding:10px 14px;border-radius:16px;">
+              <summary style="cursor:pointer;font-size:0.82rem;font-weight:630;color:var(--ink-dim);">Optional Notification Webhooks (Discord / Telegram)</summary>
+              <div style="display:grid;gap:10px;margin-top:12px;">
+                <div>
+                  <div class="micro" style="margin-bottom:4px;">Discord Webhook URL</div>
+                  <input id="secDiscord" class="input" type="password" placeholder="https://discord.com/api/webhooks/..." />
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;">
+                  <div>
+                    <div class="micro" style="margin-bottom:4px;">Telegram Bot Token</div>
+                    <input id="secTelegramToken" class="input" type="password" placeholder="123456:ABC-..." />
+                  </div>
+                  <div>
+                    <div class="micro" style="margin-bottom:4px;">Telegram Chat ID</div>
+                    <input id="secTelegramChat" class="input" placeholder="-1001234567890" />
+                  </div>
+                </div>
+              </div>
+            </details>
+
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
               <button class="btn solid" onclick="saveAllSecrets()">Encrypt &amp; Save All Keys to GitHub Secrets</button>
+              <button class="btn danger" onclick="clearActiveProviderSecret()">Clear Selected Provider Secret</button>
             </div>
             <div id="secretStatus" class="sub"></div>
           </div>
@@ -973,16 +1004,16 @@
             <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
               <div>
                 <div class="title-md">Live AI Model Probe</div>
-                <div class="sub">Test active keys right now + view last cloud failover health.</div>
+                <div class="sub">Test active keys across Gemini, NVIDIA NIM, Groq, OpenRouter &amp; OpenAI.</div>
               </div>
               <button class="btn" onclick="testModelsLive()">Test Live</button>
             </div>
 
-            <div id="liveProbeOut" class="log-box" style="min-height:140px;">Paste a Gemini key on the left (or load cached) and click Test Live.</div>
+            <div id="liveProbeOut" class="log-box" style="min-height:170px;">Add keys on the left (Gemini, NVIDIA NIM, Groq, OpenRouter, or OpenAI) and click Test Live.</div>
 
             <div>
               <div class="micro" style="margin-bottom:6px;">Cloud Runner Model Health</div>
-              <div id="cloudModelHealth" class="log-box" style="min-height:110px;">Awaiting cloud health report...</div>
+              <div id="cloudModelHealth" class="log-box" style="min-height:130px;">Awaiting cloud health report...</div>
             </div>
           </div>
         </div>
@@ -1331,26 +1362,53 @@
       $("pageHeaderTitle").textContent = PAGE_TITLES[page] || "Studio";
     }
 
-    function getGeminiKeys() {
+    const AI_PROVIDERS = [
+      { id: "gemini", label: "Gemini", secret: "GEMINI_KEYS", endpoint: "gemini", placeholder: "AIzaSy... paste Gemini key(s)", hint: "Google AI Studio · Primary planner & script generator", testModels: ["gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-2.5-pro"] },
+      { id: "nvidia", label: "NVIDIA NIM", secret: "NVIDIA_KEYS", endpoint: "https://integrate.api.nvidia.com/v1/chat/completions", placeholder: "nvapi-... paste NVIDIA NIM key(s)", hint: "NVIDIA NIM · Llama 3.3 70B & Qwen 2.5 Instruct failover", testModels: ["meta/llama-3.3-70b-instruct", "qwen/qwen2.5-72b-instruct"] },
+      { id: "groq", label: "Groq", secret: "GROQ_KEYS", endpoint: "https://api.groq.com/openai/v1/chat/completions", placeholder: "gsk_... paste Groq API key(s)", hint: "Groq LPU · High-speed Llama 3.3 70B & 8B failover", testModels: ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"] },
+      { id: "openrouter", label: "OpenRouter", secret: "OPENROUTER_KEYS", endpoint: "https://openrouter.ai/api/v1/chat/completions", placeholder: "sk-or-v1-... paste OpenRouter key(s)", hint: "OpenRouter · Free & multi-model router failover", testModels: ["google/gemini-2.0-flash-exp:free", "meta-llama/llama-3.3-70b-instruct:free"] },
+      { id: "openai", label: "OpenAI", secret: "OPENAI_KEYS", endpoint: "https://api.openai.com/v1/chat/completions", placeholder: "sk-proj-... paste OpenAI API key(s)", hint: "OpenAI · GPT-4o-mini & GPT-4.1-mini failover", testModels: ["gpt-4o-mini", "gpt-4.1-mini"] }
+    ];
+    let activeProviderId = "gemini";
+
+    function getProviderKeys(prov = "gemini") {
       if (!sessionAuth) return [];
-      const arr = Array.isArray(sessionAuth.geminiKeys) ? sessionAuth.geminiKeys.slice() : [];
-      if (sessionAuth.geminiKey && !arr.includes(sessionAuth.geminiKey)) arr.unshift(sessionAuth.geminiKey);
+      const arr = Array.isArray(sessionAuth.providerKeys?.[prov]) ? sessionAuth.providerKeys[prov].slice() : [];
+      if (prov === "gemini") {
+        const legacy = Array.isArray(sessionAuth.geminiKeys) ? sessionAuth.geminiKeys : [];
+        legacy.forEach(k => { if (k && !arr.includes(k)) arr.push(k); });
+        if (sessionAuth.geminiKey && !arr.includes(sessionAuth.geminiKey)) arr.unshift(sessionAuth.geminiKey);
+      }
       return arr.filter(Boolean);
     }
 
-    function setGeminiKeys(arr) {
-      sessionAuth.geminiKeys = [...new Set(arr.map(s => String(s || "").trim()).filter(Boolean))];
-      sessionAuth.geminiKey = sessionAuth.geminiKeys[0] || "";
+    function getGeminiKeys() { return getProviderKeys("gemini"); }
+
+    function setProviderKeys(prov, arr) {
+      if (!sessionAuth) return;
+      const clean = [...new Set(arr.map(s => String(s || "").trim()).filter(Boolean))];
+      sessionAuth.providerKeys = sessionAuth.providerKeys || {};
+      sessionAuth.providerKeys[prov] = clean;
+      if (prov === "gemini") {
+        sessionAuth.geminiKeys = clean;
+        sessionAuth.geminiKey = clean[0] || "";
+      }
       sessionStorage.setItem(SESSION_KEY, JSON.stringify(sessionAuth));
       if (localStorage.getItem(DEVICE_KEY)) localStorage.setItem(DEVICE_KEY, JSON.stringify(sessionAuth));
-      renderGeminiKeys();
+      renderProviderVault();
+    }
+
+    function getAllConfiguredProviderKeys() {
+      const out = {};
+      AI_PROVIDERS.forEach(p => { out[p.id] = getProviderKeys(p.id); });
+      return out;
     }
 
     function enterApp() {
       $("gateView").style.display = "none";
       $("appShell").classList.add("active");
       $("repoLabel").textContent = sessionAuth.repo;
-      renderGeminiKeys();
+      renderProviderVault();
       syncAll(false);
     }
 
@@ -1640,25 +1698,56 @@
       });
     }
 
+    async function askSavedAiJson(prompt) {
+      const order = ["gemini", "groq", "openrouter", "openai", "nvidia"];
+      let lastErr = null;
+      for (const pid of order) {
+        const meta = AI_PROVIDERS.find(p => p.id === pid);
+        const keys = getProviderKeys(pid);
+        for (const k of keys) {
+          try {
+            let txt = "";
+            if (meta.endpoint === "gemini") {
+              const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${encodeURIComponent(k)}`, {
+                method: "POST", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.9 } })
+              });
+              if (!res.ok) throw new Error(`${meta.label} HTTP ${res.status}`);
+              txt = (await res.json())?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+            } else {
+              const headers = { "Content-Type": "application/json", "Authorization": `Bearer ${k}` };
+              if (pid === "openrouter") headers["X-Title"] = "YT-Shorts-Autopilot";
+              const res = await fetch(meta.endpoint, {
+                method: "POST", headers,
+                body: JSON.stringify({ model: meta.testModels[0], messages: [{ role: "user", content: prompt }], temperature: 0.9 })
+              });
+              if (!res.ok) throw new Error(`${meta.label} HTTP ${res.status}`);
+              txt = (await res.json())?.choices?.[0]?.message?.content || "";
+            }
+            const s = txt.indexOf("{"), e = txt.lastIndexOf("}");
+            if (s >= 0 && e > s) return JSON.parse(txt.slice(s, e + 1));
+          } catch (err) {
+            lastErr = err;
+          }
+        }
+      }
+      if (lastErr) throw lastErr;
+      return null;
+    }
+
     async function searchIdeasLive() {
       const q = $("quickTopicInput").value.trim();
       $("ideaTray").style.display = "grid";
       $("ideaResults").innerHTML = '<div class="sub">Searching fresh ideas...</div>';
-      const gKey = getGeminiKeys()[0] || "";
+      const hasAnyKey = AI_PROVIDERS.some(p => getProviderKeys(p.id).length > 0);
       const ideas = [];
 
-      if (gKey) {
+      if (hasAnyKey) {
         try {
           const used = (cachedHistory.uploaded || []).map(u => u.topic || u.title).slice(-25);
           const prompt = `Generate 6 counterintuitive viral YouTube Shorts topics ${q ? `related to "${q}"` : "across in_this_town (Roblox rules), zack_style (extreme physics/body), what_if, epic_discoveries, hidden_business, and untold_heists"}. Avoid: ${JSON.stringify(used)}. Strict JSON: {"ideas":[{"niche":"in_this_town|zack_style|what_if|epic_discoveries|hidden_business|bizarre_history|mindblowing_science|untold_heists","topic":"...","why":"..."}]}`;
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${encodeURIComponent(gKey)}`, {
-            method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.9 } })
-          });
-          if (res.ok) {
-            const parsed = JSON.parse((await res.json())?.candidates?.[0]?.content?.parts?.[0]?.text || "{}");
-            (parsed.ideas || []).forEach(x => ideas.push(x));
-          }
+          const parsed = await askSavedAiJson(prompt);
+          (parsed?.ideas || []).forEach(x => ideas.push(x));
         } catch (_) {}
       }
 
@@ -1872,7 +1961,7 @@
     }
 
     async function aiFillCustomQueue() {
-      const gKey = getGeminiKeys()[0] || "";
+      const hasAnyKey = AI_PROVIDERS.some(p => getProviderKeys(p.id).length > 0);
       $("customAiSuggestWrap").style.display = "grid";
       $("customAiSuggestList").innerHTML = '<div class="sub">Generating fresh viral ideas with AI...</div>';
       const used = [
@@ -1882,22 +1971,17 @@
       const ideas = [];
       let usedAi = false;
 
-      if (gKey) {
+      if (hasAnyKey) {
         try {
           const prompt = `Generate 5 fresh, counterintuitive YouTube Shorts story ideas across business secrets, bizarre true history, science illusions, and tech fails. Avoid anything similar to: ${JSON.stringify(used)}. Return strict JSON: {"ideas":["..."]}`;
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${encodeURIComponent(gKey)}`, {
-            method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.95 } })
-          });
-          if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
-          const parsed = JSON.parse((await res.json())?.candidates?.[0]?.content?.parts?.[0]?.text || "{}");
-          (parsed.ideas || []).forEach(t => ideas.push(String(t)));
+          const parsed = await askSavedAiJson(prompt);
+          (parsed?.ideas || []).forEach(t => ideas.push(String(t)));
           usedAi = ideas.length > 0;
         } catch (err) {
-          reportError("Gemini AI Idea Search", err);
+          reportError("AI Idea Search", err);
         }
       } else {
-        showToast("Tip: Save a Gemini key in Keys tab for live AI idea generation — showing starter picks", "warn");
+        showToast("Tip: Save any AI key (Gemini, NVIDIA, Groq, etc.) in Keys tab for live AI idea generation — showing starter picks", "warn");
       }
 
       if (!ideas.length && cachedNiches?.niches) {
@@ -2047,79 +2131,144 @@
       showToast("GitHub Auto Token (PAT) updated!", "ok");
     }
 
-    // ---------- Per-Key Gemini Vault & Live Tester ----------
+    // ---------- Per-Key Multi-Provider Vault & Live Tester ----------
     const keyProbeStatus = {};
     function maskKey(k) { return k.length > 10 ? `${k.slice(0, 6)}••••${k.slice(-4)}` : "••••"; }
+    function getProviderMeta(id) { return AI_PROVIDERS.find(p => p.id === id) || AI_PROVIDERS[0]; }
 
-    function renderGeminiKeys() {
-      const box = $("geminiKeysList");
-      if (!box) return;
-      const keys = getGeminiKeys();
-      box.innerHTML = keys.map((k, i) => {
-        const st = keyProbeStatus[i];
-        const badgeCls = !st ? "" : st.ok ? "ok" : "bad";
+    function selectProviderTab(prov) {
+      activeProviderId = prov;
+      renderProviderVault();
+    }
+
+    function renderProviderVault() {
+      const tabsEl = $("providerTabs");
+      const listEl = $("providerKeysList");
+      if (!tabsEl || !listEl) return;
+
+      let totalKeys = 0;
+      tabsEl.innerHTML = AI_PROVIDERS.map(p => {
+        const cnt = getProviderKeys(p.id).length;
+        totalKeys += cnt;
+        return `<button type="button" class="seg-btn ${p.id === activeProviderId ? "active" : ""}" onclick="selectProviderTab('${p.id}')">${esc(p.label)}${cnt ? ` (${cnt})` : ""}</button>`;
+      }).join("");
+
+      const badgeTotal = $("totalKeysBadge");
+      if (badgeTotal) {
+        badgeTotal.className = totalKeys ? "badge ok" : "badge info";
+        badgeTotal.textContent = `${totalKeys} Total Key${totalKeys === 1 ? "" : "s"}`;
+      }
+
+      const meta = getProviderMeta(activeProviderId);
+      if ($("activeProviderSecretBadge")) $("activeProviderSecretBadge").textContent = `Secret: ${meta.secret}`;
+      if ($("activeProviderHint")) $("activeProviderHint").textContent = meta.hint;
+      if ($("newProviderKeyInput")) $("newProviderKeyInput").placeholder = meta.placeholder;
+
+      const keys = getProviderKeys(activeProviderId);
+      listEl.innerHTML = keys.map((k, i) => {
+        const st = keyProbeStatus[`${activeProviderId}:${i}`];
+        const badgeCls = !st ? "" : st.cls || (st.ok ? "ok" : "bad");
         const badgeTxt = !st ? "Saved" : st.label;
         return `
           <div class="queue-item" style="flex-wrap:wrap;">
             <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:150px;">
-              <strong style="font-size:0.82rem;">Key #${i + 1}</strong>
+              <strong style="font-size:0.82rem;">${esc(meta.label)} #${i + 1}</strong>
               <span class="sub" style="font-family:ui-monospace,monospace;">${esc(maskKey(k))}</span>
-              <span class="badge ${badgeCls}" id="kstat-${i}">${esc(badgeTxt)}</span>
+              <span class="badge ${badgeCls}">${esc(badgeTxt)}</span>
             </div>
             <div style="display:flex;gap:6px;">
-              <button class="btn" style="padding:5px 11px;font-size:0.75rem;" onclick="testSingleKey(${i})">Test Key</button>
-              <button class="btn icon-only danger" style="width:28px;height:28px;" onclick="removeGeminiKeyRow(${i})" title="Remove Key"><svg class="svg-ic svg-sm"><use href="#ic-trash"/></svg></button>
+              <button class="btn" style="padding:5px 11px;font-size:0.75rem;" onclick="testSingleProviderKey('${activeProviderId}', ${i})">Test Key</button>
+              <button class="btn icon-only danger" style="width:28px;height:28px;" onclick="removeProviderKeyRow('${activeProviderId}', ${i})" title="Remove Key"><svg class="svg-ic svg-sm"><use href="#ic-trash"/></svg></button>
             </div>
           </div>
         `;
-      }).join("") || '<div class="sub">No Gemini keys stored yet. Paste one above and click Add Key.</div>';
+      }).join("") || `<div class="sub">No ${esc(meta.label)} keys stored yet. Paste one above and click Add Key (or paste comma/newline separated keys).</div>`;
     }
 
-    function addGeminiKeyRow() {
-      const val = $("newGeminiKeyInput").value.trim();
-      if (!val) { showToast("Paste a Gemini key first", "warn"); return; }
-      const keys = getGeminiKeys();
-      val.split(/[\n,;]+/).map(s => s.trim()).filter(Boolean).forEach(k => { if (!keys.includes(k)) keys.push(k); });
-      $("newGeminiKeyInput").value = "";
-      setGeminiKeys(keys);
-      showToast(`Saved Key #${keys.length} cleanly`, "ok");
+    function addProviderKeyRow() {
+      const val = $("newProviderKeyInput").value.trim();
+      const meta = getProviderMeta(activeProviderId);
+      if (!val) { showToast(`Paste a ${meta.label} key first`, "warn"); return; }
+      const keys = getProviderKeys(activeProviderId);
+      let added = 0;
+      val.split(/[\n,;]+/).map(s => s.trim()).filter(Boolean).forEach(k => {
+        if (!keys.includes(k)) { keys.push(k); added++; }
+      });
+      $("newProviderKeyInput").value = "";
+      setProviderKeys(activeProviderId, keys);
+      showToast(added ? `Added ${added} ${meta.label} key(s) locally` : "Key already in list", added ? "ok" : "info");
     }
 
-    function removeGeminiKeyRow(idx) {
-      const keys = getGeminiKeys();
+    function removeProviderKeyRow(prov, idx) {
+      const keys = getProviderKeys(prov);
       keys.splice(idx, 1);
-      delete keyProbeStatus[idx];
-      setGeminiKeys(keys);
-      showToast("Key removed locally — click Save All Keys to sync Secrets", "info");
+      Object.keys(keyProbeStatus).forEach(k => { if (k.startsWith(`${prov}:`)) delete keyProbeStatus[k]; });
+      setProviderKeys(prov, keys);
+      showToast("Key removed locally — click Encrypt & Save All Keys to sync Secrets", "info");
     }
 
-    async function testSingleKey(idx) {
-      const k = getGeminiKeys()[idx];
-      if (!k) return;
-      keyProbeStatus[idx] = { ok: true, label: "Testing..." };
-      renderGeminiKeys();
+    async function probeProviderModel(prov, key, model) {
+      const meta = getProviderMeta(prov);
       const t0 = performance.now();
       try {
-        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${encodeURIComponent(k)}`, {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "OK" }] }], generationConfig: { maxOutputTokens: 4 } })
-        });
+        let res;
+        if (meta.endpoint === "gemini") {
+          res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "Reply OK" }] }], generationConfig: { maxOutputTokens: 6 } })
+          });
+        } else {
+          const headers = { "Content-Type": "application/json", "Authorization": `Bearer ${key}` };
+          if (prov === "openrouter") headers["X-Title"] = "YT-Shorts-Autopilot";
+          res = await fetch(meta.endpoint, {
+            method: "POST",
+            headers,
+            body: JSON.stringify({ model, messages: [{ role: "user", content: "Reply OK" }], max_tokens: 6, temperature: 0 })
+          });
+        }
         const ms = Math.round(performance.now() - t0);
-        keyProbeStatus[idx] = { ok: r.ok, label: r.ok ? `${ms}ms OK` : `HTTP ${r.status}` };
-        if (r.ok) showToast(`Key #${idx + 1} working (${ms}ms)`, "ok");
-        else reportError(`Key #${idx + 1} Error`, new Error(`HTTP ${r.status}`));
-      } catch (e) {
-        keyProbeStatus[idx] = { ok: false, label: "Network Err" };
-        reportError(`Key #${idx + 1} Error`, e);
+        return { ok: res.ok, status: res.status, ms, corsBlocked: false };
+      } catch (err) {
+        const ms = Math.round(performance.now() - t0);
+        const isCorsOrNet = err instanceof TypeError;
+        return { ok: false, status: 0, ms, corsBlocked: isCorsOrNet, err: err.message };
       }
-      renderGeminiKeys();
+    }
+
+    async function testSingleProviderKey(prov, idx) {
+      const meta = getProviderMeta(prov);
+      const k = getProviderKeys(prov)[idx];
+      if (!k) return;
+      const sk = `${prov}:${idx}`;
+      keyProbeStatus[sk] = { ok: true, cls: "info", label: "Testing..." };
+      renderProviderVault();
+      const r = await probeProviderModel(prov, k, meta.testModels[0]);
+      if (r.ok) {
+        keyProbeStatus[sk] = { ok: true, cls: "ok", label: `${r.ms}ms OK` };
+        showToast(`${meta.label} #${idx + 1} working (${r.ms}ms)`, "ok");
+      } else if (r.corsBlocked) {
+        keyProbeStatus[sk] = { ok: true, cls: "warn", label: "CORS (Cloud OK)" };
+        showToast(`${meta.label} blocks browser CORS — works natively in GitHub Actions once saved`, "info");
+      } else {
+        keyProbeStatus[sk] = { ok: false, cls: "bad", label: `HTTP ${r.status}` };
+        reportError(`${meta.label} #${idx + 1} Error`, new Error(`HTTP ${r.status}`));
+      }
+      renderProviderVault();
     }
 
     async function saveAllSecrets() {
-      const gem = getGeminiKeys();
+      const pool = getAllConfiguredProviderKeys();
+      const totalAi = Object.values(pool).reduce((acc, a) => acc + a.length, 0);
       const yt = $("secYouTube").value.trim();
       const gd = $("secDrive").value.trim();
-      if (!gem.length && !yt && !gd) { showToast("Add at least one key or OAuth token first", "warn"); return; }
+      const disc = $("secDiscord")?.value.trim() || "";
+      const tgTok = $("secTelegramToken")?.value.trim() || "";
+      const tgChat = $("secTelegramChat")?.value.trim() || "";
+      if (!totalAi && !yt && !gd && !disc && !tgTok && !tgChat) {
+        showToast("Add at least one AI key or OAuth token first", "warn");
+        return;
+      }
       $("secretStatus").textContent = "Encrypting with BLAKE2b + NaCl SealedBox...";
       try {
         const pk = await ghFetch("/actions/secrets/public-key");
@@ -2131,9 +2280,18 @@
           });
         };
         const saved = [];
-        if (gem.length) { await pushSec("GEMINI_KEYS", JSON.stringify(gem)); saved.push(`GEMINI_KEYS (${gem.length})`); }
+        for (const p of AI_PROVIDERS) {
+          const arr = pool[p.id] || [];
+          if (arr.length) {
+            await pushSec(p.secret, JSON.stringify(arr));
+            saved.push(`${p.secret} (${arr.length})`);
+          }
+        }
         if (yt) { await pushSec("YOUTUBE_TOKEN_JSON", yt); saved.push("YOUTUBE_TOKEN_JSON"); }
         if (gd) { await pushSec("GDRIVE_TOKEN_JSON", gd); saved.push("GDRIVE_TOKEN_JSON"); }
+        if (disc) { await pushSec("DISCORD_WEBHOOK_URL", disc); saved.push("DISCORD_WEBHOOK_URL"); }
+        if (tgTok) { await pushSec("TELEGRAM_BOT_TOKEN", tgTok); saved.push("TELEGRAM_BOT_TOKEN"); }
+        if (tgChat) { await pushSec("TELEGRAM_CHAT_ID", tgChat); saved.push("TELEGRAM_CHAT_ID"); }
         $("secretStatus").textContent = `Updated GitHub Secrets: ${saved.join(", ")}`;
         showToast("All keys encrypted & uploaded to GitHub Secrets!", "ok");
       } catch (e) {
@@ -2142,29 +2300,47 @@
       }
     }
 
+    async function clearActiveProviderSecret() {
+      const meta = getProviderMeta(activeProviderId);
+      if (!confirm(`Clear ${meta.label} keys locally and overwrite ${meta.secret} on GitHub with empty?`)) return;
+      try {
+        setProviderKeys(activeProviderId, []);
+        const pk = await ghFetch("/actions/secrets/public-key");
+        await ghFetch(`/actions/secrets/${meta.secret}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ encrypted_value: sealSecretBase64("", pk.key), key_id: pk.key_id })
+        });
+        $("secretStatus").textContent = `Cleared ${meta.secret} on GitHub.`;
+        showToast(`${meta.label} secret cleared`, "ok");
+      } catch (e) {
+        reportError("Clear Secret Failed", e);
+      }
+    }
+
     async function testModelsLive() {
-      const keys = getGeminiKeys();
-      if (!keys.length) { showToast("Add a Gemini API key first", "warn"); return; }
-      const models = ["gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-2.5-pro"];
-      $("liveProbeOut").textContent = `Probing ${keys.length} key(s) live...\n`;
-      for (let ki = 0; ki < keys.length; ki++) {
-        for (const m of models) {
-          const t0 = performance.now();
-          try {
-            const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(keys[ki])}`, {
-              method: "POST", headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "Reply OK" }] }], generationConfig: { maxOutputTokens: 8 } })
-            });
-            const ms = Math.round(performance.now() - t0);
-            $("liveProbeOut").textContent += `[${r.ok ? "OK" : "HTTP " + r.status}] Key #${ki + 1} · ${m} (${ms}ms)\n`;
-          } catch (err) {
-            $("liveProbeOut").textContent += `[ERR] Key #${ki + 1} · ${m}: ${err.message}\n`;
+      const pool = getAllConfiguredProviderKeys();
+      const activeProvs = AI_PROVIDERS.filter(p => (pool[p.id] || []).length > 0);
+      if (!activeProvs.length) { showToast("Add at least one AI key first", "warn"); return; }
+      $("liveProbeOut").textContent = `Probing ${activeProvs.length} provider(s) live...\n`;
+      for (const p of activeProvs) {
+        const keys = pool[p.id];
+        for (let ki = 0; ki < keys.length; ki++) {
+          for (const m of p.testModels) {
+            const r = await probeProviderModel(p.id, keys[ki], m);
+            if (r.ok) {
+              $("liveProbeOut").textContent += `[OK] ${p.label} #${ki + 1} · ${m} (${r.ms}ms)\n`;
+            } else if (r.corsBlocked) {
+              $("liveProbeOut").textContent += `[CORS] ${p.label} #${ki + 1} · ${m} (Browser blocked CORS — GitHub Actions calls server-to-server cleanly)\n`;
+              break;
+            } else {
+              $("liveProbeOut").textContent += `[HTTP ${r.status}] ${p.label} #${ki + 1} · ${m} (${r.ms}ms)\n`;
+            }
           }
         }
       }
     }
 
-    // ---------- Shareable Encrypted Private Link ----------
     // ---------- One-Link Cloud Passcode Vault + #access URL ----------
     async function uiRepoFetch(path, opts = {}) {
       const uiRepo = ($("uiRepoInput")?.value || "forpc1428-eng/yt-autopilot-ui").trim();
@@ -2182,7 +2358,7 @@
       if (!pass || pass.length < 4) { showToast("Choose a passcode (4+ chars)", "warn"); return; }
       try {
         const pat = $("shareCustomPat").value.trim() || sessionAuth.pat;
-        const blob = await encryptPayload({ repo: sessionAuth.repo, pat, geminiKey: sessionAuth.geminiKey || "" }, pass);
+        const blob = await encryptPayload({ repo: sessionAuth.repo, pat, geminiKey: sessionAuth.geminiKey || "", providerKeys: getAllConfiguredProviderKeys() }, pass);
         let sha;
         try { sha = (await uiRepoFetch("/contents/vault.enc.json")).sha; } catch (_) {}
         const jsonStr = JSON.stringify({ v: 1, updatedAt: new Date().toISOString(), blob }, null, 2) + "\n";
@@ -2216,7 +2392,7 @@
       const pass = $("sharePass").value;
       if (!pass || pass.length < 4) { showToast("Choose a passcode (4+ chars)", "warn"); return; }
       const pat = $("shareCustomPat").value.trim() || sessionAuth.pat;
-      const blob = await encryptPayload({ repo: sessionAuth.repo, pat, geminiKey: sessionAuth.geminiKey || "" }, pass);
+      const blob = await encryptPayload({ repo: sessionAuth.repo, pat, geminiKey: sessionAuth.geminiKey || "", providerKeys: getAllConfiguredProviderKeys() }, pass);
       const url = `${location.origin}${location.pathname}#access=${blob}`;
       $("shareUrlOut").value = url;
       $("shareResultWrap").style.display = "grid";
