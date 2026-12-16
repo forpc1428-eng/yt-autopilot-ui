@@ -358,6 +358,10 @@
       <symbol id="ic-ext" viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M10 14L20 4"/><path d="M19 14v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/></symbol>
       <symbol id="ic-alert" viewBox="0 0 24 24"><path d="M12 3l9.5 17H2.5L12 3z"/><path d="M12 10v4"/><path d="M12 17h.01"/></symbol>
       <symbol id="ic-bars" viewBox="0 0 24 24"><path d="M6 18v-5M12 18V7M18 18v-9"/></symbol>
+      <symbol id="ic-up" viewBox="0 0 24 24"><path d="M18 15l-6-6-6 6"/></symbol>
+      <symbol id="ic-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+      <symbol id="ic-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+      <symbol id="ic-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></symbol>
     </defs>
   </svg>
 
@@ -391,8 +395,8 @@
       </div>
 
       <label class="check-row">
-        <input id="gateRemember" type="checkbox" />
-        <span>Keep unlocked on this device (uncheck for this session only)</span>
+        <input id="gateRemember" type="checkbox" checked />
+        <span>Stay signed in forever on this device (skip passcode next time)</span>
       </label>
 
       <div id="gateError" class="badge bad" style="display:none;justify-content:center;"></div>
@@ -466,6 +470,11 @@
           </button>
         </div>
       </header>
+
+      <div id="globalErrorBar" class="glass badge bad" style="display:none;padding:11px 16px;border-radius:18px;justify-content:space-between;gap:10px;width:100%;">
+        <span style="display:flex;align-items:center;gap:8px;white-space:normal;"><svg class="svg-ic svg-sm"><use href="#ic-alert"/></svg><span id="globalErrorMsg">Error</span></span>
+        <button class="btn" style="padding:4px 10px;font-size:0.74rem;" onclick="$('globalErrorBar').style.display='none'">Dismiss</button>
+      </div>
 
       <!-- PAGE 1: STUDIO -->
       <section id="page-studio" class="page active">
@@ -618,20 +627,37 @@
       <section id="page-customize" class="page">
         <div class="bento-2">
           <div class="glass card-pad">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
               <div>
                 <div class="title-md">Custom Ideas Queue</div>
-                <div class="sub">Rendered in exact order before auto-rotation kicks in.</div>
+                <div class="sub">Edit, reorder, delete, or let AI generate new hooks directly into your queue.</div>
               </div>
               <span class="badge info" id="custIdeaCount">0</span>
             </div>
 
-            <div style="display:flex;gap:8px;">
-              <input id="newIdeaInput" class="input" placeholder="e.g. Why NASA Spent Millions on a Pencil Myth..." onkeydown="if(event.key==='Enter') addCustomIdea()" />
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <input id="newIdeaInput" class="input" style="flex:1;min-width:190px;" placeholder="e.g. Why NASA Spent Millions on a Pencil Myth..." onkeydown="if(event.key==='Enter') addCustomIdea()" />
               <button class="btn solid" onclick="addCustomIdea()">
                 <svg class="svg-ic svg-sm"><use href="#ic-plus"/></svg>
                 <span>Add</span>
               </button>
+              <button class="btn" onclick="aiFillCustomQueue()">
+                <svg class="svg-ic svg-sm"><use href="#ic-spark"/></svg>
+                <span>AI Ideas</span>
+              </button>
+            </div>
+
+            <label class="check-row">
+              <input id="queueAutoSave" type="checkbox" checked />
+              <span>Auto-save every Add / Edit / Move / Delete straight to GitHub</span>
+            </label>
+
+            <div id="customAiSuggestWrap" class="glass-sub" style="display:none;padding:12px;gap:8px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="micro">AI Generated Picks (Click + to Queue)</span>
+                <button class="btn icon-only" style="width:28px;height:28px;" onclick="$('customAiSuggestWrap').style.display='none'"><svg class="svg-ic svg-sm"><use href="#ic-x"/></svg></button>
+              </div>
+              <div id="customAiSuggestList" style="display:grid;gap:7px;"></div>
             </div>
 
             <div id="customIdeaList" style="display:grid;gap:8px;"></div>
@@ -696,6 +722,14 @@
             </div>
 
             <div>
+              <div class="micro" style="margin-bottom:6px;">GitHub Auto Token (PAT — update anytime without resetting device)</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <input id="secGhPat" class="input" type="password" style="flex:1;min-width:190px;" placeholder="ghp_... or github_pat_..." />
+                <button class="btn" onclick="updateGitHubPat()">Update PAT</button>
+              </div>
+            </div>
+
+            <div>
               <div class="micro" style="margin-bottom:6px;">Gemini API Keys (one per line for automatic quota failover)</div>
               <textarea id="secGemini" class="input" placeholder="AIzaSy... (paste 1 or multiple keys)"></textarea>
             </div>
@@ -741,24 +775,36 @@
         <div class="bento-2">
           <div class="glass card-pad">
             <div>
-              <div class="title-md">Passcode &amp; Shareable Encrypted Link</div>
-              <div class="sub">Creates a link (#access=...) encrypted with AES-256-GCM + PBKDF2. Opening the link on any phone or desktop asks for the Passcode before revealing your studio.</div>
+              <div class="title-md">One-Link Passcode Access (No PAT Needed)</div>
+              <div class="sub">Saves an AES-256-GCM encrypted vault on GitHub Pages so anyone opening your single studio URL only needs your Passcode (never your PAT). Editable or revocable anytime.</div>
             </div>
 
             <div>
-              <div class="micro" style="margin-bottom:6px;">Link Passcode</div>
-              <input id="sharePass" class="input" type="password" placeholder="Choose a passcode for this link" />
+              <div class="micro" style="margin-bottom:6px;">UI Pages Repository (hosts encrypted vault.enc.json)</div>
+              <input id="uiRepoInput" class="input" value="forpc1428-eng/yt-autopilot-ui" />
             </div>
 
             <div>
-              <div class="micro" style="margin-bottom:6px;">Optional Read-Only Token for Guests (leave blank to embed current PAT)</div>
-              <input id="shareCustomPat" class="input" type="password" placeholder="Optional restricted PAT for viewers" />
+              <div class="micro" style="margin-bottom:6px;">Master Passcode (used to unlock without PAT on any device)</div>
+              <input id="sharePass" class="input" type="password" placeholder="Choose a passcode (6+ chars recommended)" />
             </div>
 
-            <button class="btn solid" onclick="generateShareLink()">
-              <svg class="svg-ic svg-sm"><use href="#ic-link"/></svg>
-              <span>Create Shareable Private Link</span>
-            </button>
+            <div>
+              <div class="micro" style="margin-bottom:6px;">Optional Custom PAT (leave blank to use your current active PAT)</div>
+              <input id="shareCustomPat" class="input" type="password" placeholder="Optional restricted PAT for shared access" />
+            </div>
+
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn solid" onclick="publishCloudVault()">
+                <svg class="svg-ic svg-sm"><use href="#ic-shield"/></svg>
+                <span>Save Editable Passcode Link</span>
+              </button>
+              <button class="btn" onclick="generateShareLink()">
+                <svg class="svg-ic svg-sm"><use href="#ic-link"/></svg>
+                <span>Create #access URL</span>
+              </button>
+              <button class="btn danger" onclick="revokeCloudVault()">Revoke Cloud Vault</button>
+            </div>
 
             <div id="shareResultWrap" style="display:none;gap:8px;">
               <input id="shareUrlOut" class="input" readonly />
@@ -767,7 +813,7 @@
 
             <div style="border-top:1px solid var(--border-soft);padding-top:14px;display:grid;gap:10px;">
               <div class="title-md">Change Device Passcode</div>
-              <div class="sub">Updates the passcode protecting saved credentials on this browser without resetting your PAT.</div>
+              <div class="sub">Updates the local passcode protecting saved credentials on this browser.</div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
                 <input id="newDevicePass" class="input" type="password" style="flex:1;min-width:170px;" placeholder="Enter new passcode (4+ chars)" />
                 <button class="btn" onclick="changeDevicePasscode()">Update Passcode</button>
@@ -861,6 +907,13 @@
       toastTimer = setTimeout(() => t.classList.remove("show"), 3200);
     }
 
+    function reportError(ctx, err) {
+      const msg = `${ctx}: ${err?.message || err}`;
+      $("globalErrorMsg").textContent = msg;
+      $("globalErrorBar").style.display = "flex";
+      showToast(msg, "bad");
+    }
+
     // ---------- Passcode & Shareable Link Crypto (WebCrypto PBKDF2 + AES-GCM) ----------
     const b64uEnc = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
     const b64uDec = str => Uint8Array.from(atob(str.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
@@ -898,14 +951,14 @@
     let sessionAuth = null; // { repo, pat, geminiKey }
     let activeBlobMode = null; // blob string if unlocking #access=... or saved vault
 
-    function initGate() {
+    async function initGate() {
       const hashMatch = location.hash.match(/access=([A-Za-z0-9_-]+)/);
       if (hashMatch) {
         activeBlobMode = hashMatch[1];
         $("gateTitle").textContent = "Private Shared Link";
-        $("gateSub").textContent = "Enter the passcode to unlock this dashboard.";
+        $("gateSub").textContent = "Enter the passcode to unlock this studio (no PAT required).";
         $("gateSetupFields").style.display = "none";
-        $("gateBtnLabel").textContent = "Unlock Shared Studio";
+        $("gateBtnLabel").textContent = "Unlock Studio";
         $("gateResetBtn").style.display = "none";
         return;
       }
@@ -922,11 +975,27 @@
       if (savedVault) {
         activeBlobMode = savedVault;
         $("gateTitle").textContent = "Unlock YT Autopilot";
-        $("gateSub").textContent = "Enter your passcode to decrypt saved credentials.";
+        $("gateSub").textContent = "Enter your passcode to decrypt saved device credentials.";
         $("gateSetupFields").style.display = "none";
         $("gateBtnLabel").textContent = "Unlock Studio";
         $("gateResetBtn").style.display = "inline-flex";
+        return;
       }
+
+      try {
+        const res = await fetch(`./vault.enc.json?t=${Date.now()}`, { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.blob) {
+            activeBlobMode = data.blob;
+            $("gateTitle").textContent = "Passcode Protected Studio";
+            $("gateSub").textContent = "Enter your single studio passcode (no GitHub PAT needed).";
+            $("gateSetupFields").style.display = "none";
+            $("gateBtnLabel").textContent = "Unlock With Passcode";
+            $("gateResetBtn").style.display = "none";
+          }
+        }
+      } catch (_) {}
     }
 
     function showGateError(msg) {
@@ -1249,18 +1318,18 @@
           body: JSON.stringify({
             ref: "main",
             inputs: {
-              niche,
-              custom_topic: topic,
+              niche: niche || "",
+              topic: topic || "",
               privacy: "scheduled",
-              resolution: resMode,
-              count: String(count),
+              resolution: resMode || "2k",
+              count: String(count || "1"),
               test_mode: testMode ? "true" : "false"
             }
           })
         });
         showToast(testMode ? "15s dry-run launched!" : `Cloud Short build (${count}x ${resMode.toUpperCase()}) started!`, "ok");
         setTimeout(() => syncRunsAndLogs(), 3500);
-      } catch (e) { showToast(`Dispatch error: ${e.message}`, "bad"); }
+      } catch (e) { reportError("Dispatch Error", e); }
     }
 
     function triggerRunFromBar() {
@@ -1335,17 +1404,20 @@
       const container = $("videoContainer");
       const all = (cachedHistory.uploaded || []).slice().reverse();
       if (activeVideoTab === "pending") {
-        const queued = (cachedNiches?.user_overrides?.custom_ideas || []).map((t, i) => ({ topic: t, kind: "Custom Queue #" + (i + 1) }));
+        const queued = (cachedNiches?.user_overrides?.custom_ideas || []).map((t, i) => ({ topic: t, kind: "Custom Queue #" + (i + 1), qIdx: i }));
         const order = cachedNiches?.rotation_order || [];
         const nextN = order[(Number(cachedHistory.last_niche_index ?? -1) + 1) % Math.max(1, order.length)];
-        const bank = (cachedNiches?.niches?.[nextN]?.starter_topics || []).slice(0, 4).map(t => ({ topic: t, kind: `Auto Rotation (${nextN})` }));
+        const bank = (cachedNiches?.niches?.[nextN]?.starter_topics || []).slice(0, 4).map(t => ({ topic: t, kind: `Auto Rotation (${nextN})`, qIdx: -1 }));
         const combined = [...queued, ...bank];
         $("videoTabCount").textContent = `${combined.length} upcoming`;
         container.innerHTML = combined.map(it => `
-          <div class="glass vid-card" onclick="dispatchCloudRun({topic:'${esc(it.topic).replace(/'/g,"\\'")}',resMode:$('optRes').value})">
+          <div class="glass vid-card" style="cursor:default;">
             <span class="badge info">${esc(it.kind)}</span>
             <div class="title-md">${esc(it.topic)}</div>
-            <div class="sub">Click card to launch build immediately</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
+              <button class="btn solid" style="padding:6px 12px;font-size:0.75rem;" onclick="dispatchCloudRun({topic:'${esc(it.topic).replace(/'/g,"\\'")}',resMode:$('optRes').value})">Make Now</button>
+              ${it.qIdx >= 0 ? `<button class="btn" style="padding:6px 10px;font-size:0.75rem;" onclick="editCustomIdea(${it.qIdx})">Edit</button><button class="btn danger" style="padding:6px 10px;font-size:0.75rem;" onclick="removeCustomIdea(${it.qIdx})">Delete</button>` : ""}
+            </div>
           </div>
         `).join("") || '<div class="sub">Queue empty. Add custom ideas in Custom tab.</div>';
         return;
@@ -1417,15 +1489,21 @@
     }
     function closeVideoModal() { $("videoModal").classList.remove("open"); }
 
-    // ---------- Customize Page (niches.json overrides) ----------
+    // ---------- Customize Page (niches.json queue CRUD & AI fill) ----------
     function renderCustomEditor() {
       const ov = cachedNiches?.user_overrides || {};
       const ideas = ov.custom_ideas || [];
       $("custIdeaCount").textContent = String(ideas.length);
       $("customIdeaList").innerHTML = ideas.map((t, i) => `
         <div class="queue-item">
-          <span style="font-size:0.84rem;">${i + 1}. ${esc(t)}</span>
-          <button class="btn icon-only" style="width:30px;height:30px;" onclick="removeCustomIdea(${i})" title="Remove"><svg class="svg-ic svg-sm"><use href="#ic-x"/></svg></button>
+          <span style="font-size:0.84rem;flex:1;min-width:0;word-break:break-word;">${i + 1}. ${esc(t)}</span>
+          <div style="display:flex;gap:5px;flex-shrink:0;">
+            <button class="btn icon-only" style="width:28px;height:28px;" onclick="moveCustomIdea(${i},-1)" title="Move Up"><svg class="svg-ic svg-sm"><use href="#ic-up"/></svg></button>
+            <button class="btn icon-only" style="width:28px;height:28px;" onclick="moveCustomIdea(${i},1)" title="Move Down"><svg class="svg-ic svg-sm"><use href="#ic-down"/></svg></button>
+            <button class="btn icon-only" style="width:28px;height:28px;" onclick="editCustomIdea(${i})" title="Edit"><svg class="svg-ic svg-sm"><use href="#ic-edit"/></svg></button>
+            <button class="btn icon-only" style="width:28px;height:28px;" onclick="dispatchCloudRun({topic:'${esc(t).replace(/'/g,"\\'")}',resMode:$('custDefRes').value})" title="Make Now"><svg class="svg-ic svg-sm"><use href="#ic-play"/></svg></button>
+            <button class="btn icon-only danger" style="width:28px;height:28px;" onclick="removeCustomIdea(${i})" title="Delete"><svg class="svg-ic svg-sm"><use href="#ic-trash"/></svg></button>
+          </div>
         </div>
       `).join("") || '<div class="sub">No custom ideas queued right now.</div>';
 
@@ -1436,19 +1514,90 @@
       $("tagChips").innerHTML = tags.map((k, i) => `<span class="tag-chip">${esc(k)}<button onclick="removeChip('custom_hashtags',${i})"><svg class="svg-ic svg-sm" style="width:12px;height:12px;"><use href="#ic-x"/></svg></button></span>`).join("") || '<span class="sub">No custom hashtags yet.</span>';
     }
 
-    function addCustomIdea() {
+    async function maybeAutoSaveQueue() {
+      renderCustomEditor();
+      if ($("queueAutoSave")?.checked) await saveNichesOverrides();
+    }
+
+    async function addCustomIdea() {
       const val = $("newIdeaInput").value.trim();
       if (!val || !cachedNiches) return;
       cachedNiches.user_overrides = cachedNiches.user_overrides || {};
       cachedNiches.user_overrides.custom_ideas = cachedNiches.user_overrides.custom_ideas || [];
       cachedNiches.user_overrides.custom_ideas.push(val);
       $("newIdeaInput").value = "";
-      renderCustomEditor();
+      await maybeAutoSaveQueue();
     }
-    function removeCustomIdea(i) {
+
+    async function removeCustomIdea(i) {
       cachedNiches.user_overrides.custom_ideas.splice(i, 1);
-      renderCustomEditor();
+      await maybeAutoSaveQueue();
     }
+
+    async function moveCustomIdea(i, dir) {
+      const list = cachedNiches?.user_overrides?.custom_ideas;
+      if (!list) return;
+      const target = i + dir;
+      if (target < 0 || target >= list.length) return;
+      [list[i], list[target]] = [list[target], list[i]];
+      await maybeAutoSaveQueue();
+    }
+
+    async function editCustomIdea(i) {
+      const list = cachedNiches?.user_overrides?.custom_ideas;
+      if (!list) return;
+      const updated = prompt("Edit queued idea:", list[i]);
+      if (updated !== null && updated.trim()) {
+        list[i] = updated.trim();
+        await maybeAutoSaveQueue();
+      }
+    }
+
+    async function aiFillCustomQueue() {
+      const gKey = sessionAuth?.geminiKey || $("secGemini").value.split(/[\n,;]+/).map(s=>s.trim()).find(Boolean) || "";
+      $("customAiSuggestWrap").style.display = "grid";
+      $("customAiSuggestList").innerHTML = '<div class="sub">Generating fresh viral ideas with AI...</div>';
+      const used = [
+        ...(cachedHistory.uploaded || []).map(u => u.topic || u.title),
+        ...(cachedNiches?.user_overrides?.custom_ideas || [])
+      ].slice(-30);
+      const ideas = [];
+      let usedAi = false;
+
+      if (gKey) {
+        try {
+          const prompt = `Generate 5 fresh, counterintuitive YouTube Shorts story ideas across business secrets, bizarre true history, science illusions, and tech fails. Avoid anything similar to: ${JSON.stringify(used)}. Return strict JSON: {"ideas":["..."]}`;
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${encodeURIComponent(gKey)}`, {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.95 } })
+          });
+          if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
+          const parsed = JSON.parse((await res.json())?.candidates?.[0]?.content?.parts?.[0]?.text || "{}");
+          (parsed.ideas || []).forEach(t => ideas.push(String(t)));
+          usedAi = ideas.length > 0;
+        } catch (err) {
+          reportError("Gemini AI Idea Search", err);
+        }
+      } else {
+        showToast("Tip: Save a Gemini key in Keys tab for live AI idea generation — showing starter picks", "warn");
+      }
+
+      if (!ideas.length && cachedNiches?.niches) {
+        for (const k of (cachedNiches.rotation_order || [])) {
+          for (const t of (cachedNiches.niches[k]?.starter_topics || [])) {
+            if (!used.includes(t)) ideas.push(t);
+          }
+        }
+      }
+
+      $("customAiSuggestList").innerHTML = ideas.slice(0, 6).map(t => `
+        <div class="queue-item" style="padding:8px 12px;">
+          <span style="font-size:0.82rem;flex:1;">${esc(t)} ${usedAi ? '<span class="badge ok" style="padding:2px 7px;font-size:0.65rem;">AI</span>' : ""}</span>
+          <button class="btn solid" style="padding:5px 11px;font-size:0.74rem;" onclick="queueTopicDirectly('${esc(t).replace(/'/g,"\\'")}')">+ Queue</button>
+        </div>
+      `).join("") || '<div class="sub">No unused ideas left. Enter any topic above!</div>';
+    }
+
     function addChips(field, inputId) {
       const raw = $(inputId).value;
       if (!raw.trim() || !cachedNiches) return;
@@ -1481,10 +1630,22 @@
           body: JSON.stringify({ message: "Update user_overrides via Web Control Center", content: b64, sha: latest.sha })
         });
         cachedNichesSha = put.content.sha;
-        showToast("Customization saved to GitHub!", "ok");
+        showToast("Queue & customization synced to GitHub!", "ok");
         await syncNiches();
-      } catch (e) { showToast(`Save failed: ${e.message}`, "bad"); }
+      } catch (e) { reportError("Save Queue Failed", e); }
       $("saveCustomBtn").disabled = false;
+    }
+
+    // ---------- Keys & PAT Management ----------
+    async function updateGitHubPat() {
+      const newPat = $("secGhPat").value.trim();
+      if (!newPat) { showToast("Paste a GitHub PAT first", "warn"); return; }
+      sessionAuth.pat = newPat;
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(sessionAuth));
+      if (localStorage.getItem(DEVICE_KEY)) localStorage.setItem(DEVICE_KEY, JSON.stringify(sessionAuth));
+      $("secGhPat").value = "";
+      await syncAll(true);
+      showToast("GitHub Auto Token (PAT) updated!", "ok");
     }
 
     // ---------- Keys & Models ----------
@@ -1544,6 +1705,53 @@
     }
 
     // ---------- Shareable Encrypted Private Link ----------
+    // ---------- One-Link Cloud Passcode Vault + #access URL ----------
+    async function uiRepoFetch(path, opts = {}) {
+      const uiRepo = ($("uiRepoInput")?.value || "forpc1428-eng/yt-autopilot-ui").trim();
+      const res = await fetch(`https://api.github.com/repos/${uiRepo}${path}`, {
+        cache: "no-store",
+        ...opts,
+        headers: { "Accept": "application/vnd.github+json", "Authorization": `Bearer ${sessionAuth.pat}`, ...(opts.headers || {}) }
+      });
+      if (!res.ok) throw new Error(`UI Repo HTTP ${res.status}`);
+      return res.json();
+    }
+
+    async function publishCloudVault() {
+      const pass = $("sharePass").value;
+      if (!pass || pass.length < 4) { showToast("Choose a passcode (4+ chars)", "warn"); return; }
+      try {
+        const pat = $("shareCustomPat").value.trim() || sessionAuth.pat;
+        const blob = await encryptPayload({ repo: sessionAuth.repo, pat, geminiKey: sessionAuth.geminiKey || "" }, pass);
+        let sha;
+        try { sha = (await uiRepoFetch("/contents/vault.enc.json")).sha; } catch (_) {}
+        const jsonStr = JSON.stringify({ v: 1, updatedAt: new Date().toISOString(), blob }, null, 2) + "\n";
+        const content = btoa(unescape(encodeURIComponent(jsonStr)));
+        await uiRepoFetch("/contents/vault.enc.json", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: "Update encrypted studio passcode vault", content, ...(sha ? { sha } : {}) })
+        });
+        $("shareUrlOut").value = `${location.origin}${location.pathname}`;
+        $("shareResultWrap").style.display = "grid";
+        showToast("Cloud Passcode Vault published! Anyone with the link only needs your Passcode.", "ok");
+      } catch (e) { reportError("Cloud Vault Publish Failed", e); }
+    }
+
+    async function revokeCloudVault() {
+      if (!confirm("Remove encrypted cloud vault.enc.json so public link stops prompting?")) return;
+      try {
+        const cur = await uiRepoFetch("/contents/vault.enc.json");
+        await uiRepoFetch("/contents/vault.enc.json", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: "Revoke encrypted cloud passcode vault", sha: cur.sha })
+        });
+        $("shareResultWrap").style.display = "none";
+        showToast("Cloud Passcode Vault revoked", "ok");
+      } catch (e) { reportError("Revoke Vault Failed", e); }
+    }
+
     async function generateShareLink() {
       const pass = $("sharePass").value;
       if (!pass || pass.length < 4) { showToast("Choose a passcode (4+ chars)", "warn"); return; }
