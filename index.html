@@ -531,6 +531,9 @@
         </div>
 
         <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:0 4px;">
+          <select id="optNiche" class="input" style="width:auto;padding:8px 13px;">
+            <option value="">Auto-Rotate Niches</option>
+          </select>
           <select id="optRes" class="input" style="width:auto;padding:8px 13px;">
             <option value="2k">2K Quad HD (1440x2560)</option>
             <option value="4k">4K Ultra HD (2160x3840)</option>
@@ -623,9 +626,22 @@
         </div>
       </section>
 
-      <!-- PAGE 3: CUSTOMIZE (Custom Ideas, Keywords, Hashtags, Defaults) -->
+      <!-- PAGE 3: FULL STUDIO CUSTOMIZATION -->
       <section id="page-customize" class="page">
-        <div class="bento-2">
+        <div class="glass card-pad">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+            <div class="seg" role="tablist">
+              <button class="seg-btn active" data-ctab="queue" onclick="switchCustomTab('queue')">Queue &amp; AI</button>
+              <button class="seg-btn" data-ctab="niches" onclick="switchCustomTab('niches')">Niches</button>
+              <button class="seg-btn" data-ctab="style" onclick="switchCustomTab('style')">Voice &amp; 3D</button>
+              <button class="seg-btn" data-ctab="seo" onclick="switchCustomTab('seo')">Schedule &amp; SEO</button>
+            </div>
+            <button id="saveCustomBtn" class="btn solid" onclick="saveNichesOverrides()">Save All to Cloud</button>
+          </div>
+        </div>
+
+        <!-- Custom Subtab 1: Queue & AI -->
+        <div id="ctab-queue" class="bento-2" style="display:grid;">
           <div class="glass card-pad">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
               <div>
@@ -636,7 +652,7 @@
             </div>
 
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <input id="newIdeaInput" class="input" style="flex:1;min-width:190px;" placeholder="e.g. Why NASA Spent Millions on a Pencil Myth..." onkeydown="if(event.key==='Enter') addCustomIdea()" />
+              <input id="newIdeaInput" class="input" style="flex:1;min-width:190px;" placeholder="e.g. How Moldy Dirty Dishes Discovered Penicillin..." onkeydown="if(event.key==='Enter') addCustomIdea()" />
               <button class="btn solid" onclick="addCustomIdea()">
                 <svg class="svg-ic svg-sm"><use href="#ic-plus"/></svg>
                 <span>Add</span>
@@ -664,29 +680,152 @@
           </div>
 
           <div class="glass card-pad">
-            <div>
-              <div class="title-md">Custom SEO Keywords &amp; Hashtags</div>
-              <div class="sub">Merged automatically into every upcoming YouTube upload.</div>
-            </div>
+            <div class="title-md">Bulk Add Ideas (One Per Line)</div>
+            <div class="sub">Paste 5–20 video ideas at once to fill weeks of scheduled Shorts.</div>
+            <textarea id="bulkIdeasInput" class="input" style="min-height:150px;" placeholder="How a Melted Chocolate Bar Invented the Microwave&#10;How One Man Stole the Mona Lisa in Broad Daylight&#10;The Day Pepsi Owned a Navy"></textarea>
+            <button class="btn" onclick="bulkAddIdeas()">Add All Lines to Queue</button>
+          </div>
+        </div>
 
+        <!-- Custom Subtab 2: Niches & Topics Editor -->
+        <div id="ctab-niches" class="bento-2" style="display:none;">
+          <div class="glass card-pad">
+            <div class="title-md">Active Rotation Niches</div>
+            <div class="sub">Choose which story categories run automatically in 24/7 rotation.</div>
+            <div id="enabledNichesList" style="display:grid;gap:8px;"></div>
+          </div>
+
+          <div class="glass card-pad">
+            <div class="title-md">Edit Selected Niche Rules &amp; Topics</div>
             <div>
-              <div class="micro" style="margin-bottom:6px;">Add Keywords (comma-separated)</div>
-              <div style="display:flex;gap:8px;">
-                <input id="newKwInput" class="input" placeholder="storytime, animated mystery, dark business" onkeydown="if(event.key==='Enter') addChips('custom_keywords','newKwInput')" />
-                <button class="btn" onclick="addChips('custom_keywords','newKwInput')">Add</button>
+              <div class="micro" style="margin-bottom:6px;">Select Niche to Edit</div>
+              <select id="nicheEditSelect" class="input" onchange="loadSelectedNicheEditor()"></select>
+            </div>
+            <div>
+              <div class="micro" style="margin-bottom:6px;">Display Label</div>
+              <input id="nEditLabel" class="input" />
+            </div>
+            <div>
+              <div class="micro" style="margin-bottom:6px;">Storyteller Tone &amp; Voice Direction</div>
+              <input id="nEditTone" class="input" />
+            </div>
+            <div class="bento-2">
+              <div>
+                <div class="micro" style="margin-bottom:6px;">Default 3D World</div>
+                <select id="nEditTheme" class="input">
+                  <option value="city">City</option><option value="paris">Paris</option><option value="lab">Science Lab</option>
+                  <option value="space">Space</option><option value="town">Town</option><option value="outback">Outback</option>
+                </select>
               </div>
-              <div id="kwChips" class="chip-wrap" style="margin-top:10px;"></div>
-            </div>
-
-            <div>
-              <div class="micro" style="margin-bottom:6px;">Add Hashtags (comma-separated)</div>
-              <div style="display:flex;gap:8px;">
-                <input id="newTagInput" class="input" placeholder="#Shorts, #Storytime, #AnimatedFacts" onkeydown="if(event.key==='Enter') addChips('custom_hashtags','newTagInput')" />
-                <button class="btn" onclick="addChips('custom_hashtags','newTagInput')">Add</button>
+              <div>
+                <div class="micro" style="margin-bottom:6px;">Default Soundtrack</div>
+                <select id="nEditMood" class="input">
+                  <option value="caper">Caper</option><option value="mystery">Mystery</option>
+                  <option value="comedy">Comedy</option><option value="march">Epic March</option>
+                </select>
               </div>
-              <div id="tagChips" class="chip-wrap" style="margin-top:10px;"></div>
             </div>
+            <div>
+              <div class="micro" style="margin-bottom:6px;">Starter Story Bank (one topic per line)</div>
+              <textarea id="nEditTopics" class="input" style="min-height:110px;"></textarea>
+            </div>
+            <button class="btn" onclick="applyNicheEditsAndSave()">Apply Niche Changes &amp; Save</button>
+          </div>
+        </div>
 
+        <!-- Custom Subtab 3: Voice, Multi-Character & 3D World Style -->
+        <div id="ctab-style" class="bento-2" style="display:none;">
+          <div class="glass card-pad">
+            <div class="title-md">Story Depth, Cast &amp; Captions</div>
+            <div class="bento-2">
+              <div>
+                <div class="micro" style="margin-bottom:6px;">Story Depth &amp; Pacing</div>
+                <select id="custStoryDepth" class="input">
+                  <option value="deep">Deep Real Story (12–14 lines · 48–56s)</option>
+                  <option value="standard">Punchy Short (10–12 lines · 40–48s)</option>
+                </select>
+              </div>
+              <div>
+                <div class="micro" style="margin-bottom:6px;">Min Interacting Characters</div>
+                <select id="custCastMin" class="input">
+                  <option value="3">3–4 Distinct Characters (Recommended)</option>
+                  <option value="4">4 Characters Everywhere</option>
+                  <option value="2">2 Characters</option>
+                </select>
+              </div>
+            </div>
+            <div class="bento-2">
+              <div>
+                <div class="micro" style="margin-bottom:6px;">3D Scene Theme Override</div>
+                <select id="custThemeOv" class="input">
+                  <option value="auto">Auto-Match Niche / Story</option>
+                  <option value="paris">Paris Streets</option><option value="city">Modern City</option>
+                  <option value="lab">Research Lab</option><option value="space">Space Station</option>
+                  <option value="town">Classic Town</option><option value="outback">Outback Plains</option>
+                </select>
+              </div>
+              <div>
+                <div class="micro" style="margin-bottom:6px;">Music Mood Override</div>
+                <select id="custMoodOv" class="input">
+                  <option value="auto">Auto-Match Story</option>
+                  <option value="caper">Investigative Caper</option><option value="mystery">Dramatic Mystery</option>
+                  <option value="comedy">Playful Comedy</option><option value="march">Epic March</option>
+                </select>
+              </div>
+            </div>
+            <label class="check-row">
+              <input id="custCaptionsOn" type="checkbox" checked />
+              <span>Render bold word-by-word captions on screen</span>
+            </label>
+          </div>
+
+          <div class="glass card-pad">
+            <div class="title-md">Voiceover &amp; AI Director Rules</div>
+            <div class="bento-2">
+              <div>
+                <div class="micro" style="margin-bottom:6px;">Neural Voice Override</div>
+                <select id="custVoiceOv" class="input">
+                  <option value="auto">Auto-Match Niche</option>
+                  <option value="en-US-AndrewNeural">Andrew (Warm Storyteller)</option>
+                  <option value="en-US-ChristopherNeural">Christopher (Crisp Documentary)</option>
+                  <option value="en-US-GuyNeural">Guy (Dramatic Explainer)</option>
+                  <option value="en-US-EricNeural">Eric (Energetic Discovery)</option>
+                  <option value="en-US-BrianNeural">Brian (Deep Narration)</option>
+                  <option value="en-GB-RyanNeural">Ryan UK (Noir Mystery)</option>
+                  <option value="en-AU-WilliamNeural">William AU</option>
+                  <option value="en-US-AriaNeural">Aria (Sharp Female Lead)</option>
+                  <option value="en-US-JennyNeural">Jenny (Clear Female)</option>
+                </select>
+              </div>
+              <div>
+                <div class="micro" style="margin-bottom:6px;">Voice Speed</div>
+                <select id="custVoiceRateOv" class="input">
+                  <option value="auto">Auto (+7% to +8%)</option>
+                  <option value="+0%">Normal (+0%)</option>
+                  <option value="+5%">Brisk (+5%)</option>
+                  <option value="+8%">Fast Hook (+8%)</option>
+                  <option value="+12%">Ultra Fast (+12%)</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <div class="micro" style="margin-bottom:6px;">Custom AI Story Director Prompt Instructions</div>
+              <textarea id="custStoryRules" class="input" style="min-height:115px;" placeholder="e.g. Always introduce 3 named characters debating, explain the hidden science using a kitchen object analogy, and end with a jaw-drop twist."></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Custom Subtab 4: Schedule, Defaults & Global SEO -->
+        <div id="ctab-seo" class="bento-2" style="display:none;">
+          <div class="glass card-pad">
+            <div>
+              <div class="title-md">Peak Scheduling &amp; Format Defaults</div>
+              <div class="sub">Control daily IST upload windows, video resolution, and privacy.</div>
+            </div>
+            <div>
+              <div class="micro" style="margin-bottom:6px;">Daily Peak Upload Slots IST (HH:MM, comma-separated)</div>
+              <input id="custSlotsIst" class="input" value="12:00, 19:00" placeholder="12:00, 19:00" />
+            </div>
             <div class="bento-2">
               <div>
                 <div class="micro" style="margin-bottom:6px;">Default Resolution</div>
@@ -704,10 +843,35 @@
                 </select>
               </div>
             </div>
+            <div>
+              <div class="micro" style="margin-bottom:6px;">Description Signature Footer (optional)</div>
+              <input id="custDescFooter" class="input" placeholder="Subscribe for daily true stories and hidden discoveries!" />
+            </div>
+          </div>
 
-            <button id="saveCustomBtn" class="btn solid" onclick="saveNichesOverrides()">
-              Save Customization to Cloud
-            </button>
+          <div class="glass card-pad">
+            <div>
+              <div class="title-md">Custom SEO Keywords &amp; Hashtags</div>
+              <div class="sub">Merged automatically into every upcoming YouTube upload.</div>
+            </div>
+
+            <div>
+              <div class="micro" style="margin-bottom:6px;">Add Keywords (comma-separated)</div>
+              <div style="display:flex;gap:8px;">
+                <input id="newKwInput" class="input" placeholder="storytime, accidental discoveries, mystery facts" onkeydown="if(event.key==='Enter') addChips('custom_keywords','newKwInput')" />
+                <button class="btn" onclick="addChips('custom_keywords','newKwInput')">Add</button>
+              </div>
+              <div id="kwChips" class="chip-wrap" style="margin-top:10px;"></div>
+            </div>
+
+            <div>
+              <div class="micro" style="margin-bottom:6px;">Add Hashtags (comma-separated)</div>
+              <div style="display:flex;gap:8px;">
+                <input id="newTagInput" class="input" placeholder="#Shorts, #Storytime, #Discovery" onkeydown="if(event.key==='Enter') addChips('custom_hashtags','newTagInput')" />
+                <button class="btn" onclick="addChips('custom_hashtags','newTagInput')">Add</button>
+              </div>
+              <div id="tagChips" class="chip-wrap" style="margin-top:10px;"></div>
+            </div>
           </div>
         </div>
       </section>
@@ -1178,14 +1342,29 @@
       cachedNiches = JSON.parse(text);
       cachedNichesSha = sha;
       const ov = cachedNiches.user_overrides || {};
-      const order = cachedNiches.rotation_order || [];
-      const nextIdx = (Number(cachedHistory.last_niche_index ?? -1) + 1) % Math.max(1, order.length);
-      $("statNextNiche").textContent = order[nextIdx] || "—";
+      const allNiches = Object.keys(cachedNiches.niches || {});
+      const enabled = (ov.enabled_niches && ov.enabled_niches.length) ? ov.enabled_niches.filter(k => allNiches.includes(k)) : (cachedNiches.rotation_order || allNiches);
+      const nextIdx = (Number(cachedHistory.last_niche_index ?? -1) + 1) % Math.max(1, enabled.length);
+      $("statNextNiche").textContent = enabled[nextIdx] || "—";
       $("statQueued").textContent = String((ov.custom_ideas || []).length);
       $("statDefRes").textContent = (ov.default_resolution || "2k").toUpperCase();
+      $("optNiche").innerHTML = '<option value="">Auto-Rotate Niches</option>' + allNiches.map(k => `<option value="${esc(k)}">${esc(cachedNiches.niches[k].label || k)}</option>`).join("");
+
       $("custDefRes").value = ov.default_resolution || "2k";
       $("custDefPriv").value = ov.default_privacy || "scheduled";
+      $("custVoiceOv").value = ov.voice_override || "auto";
+      $("custVoiceRateOv").value = ov.voice_rate_override || "auto";
+      $("custThemeOv").value = ov.theme_override || "auto";
+      $("custMoodOv").value = ov.mood_override || "auto";
+      $("custStoryDepth").value = ov.story_depth || "deep";
+      $("custCastMin").value = String(ov.cast_min || 3);
+      $("custCaptionsOn").checked = ov.captions_enabled !== false;
+      $("custSlotsIst").value = (ov.schedule_slots_ist || ["12:00", "19:00"]).join(", ");
+      $("custStoryRules").value = ov.custom_story_rules || "";
+      $("custDescFooter").value = ov.description_footer || "";
+
       renderCustomEditor();
+      renderNichesControls();
       renderVideosTab();
     }
 
@@ -1334,6 +1513,7 @@
 
     function triggerRunFromBar() {
       dispatchCloudRun({
+        niche: $("optNiche").value,
         topic: $("quickTopicInput").value.trim(),
         resMode: $("optRes").value,
         count: $("optCount").value,
@@ -1615,24 +1795,103 @@
       renderCustomEditor();
     }
 
+    function switchCustomTab(tab) {
+      document.querySelectorAll("[data-ctab]").forEach(b => b.classList.toggle("active", b.dataset.ctab === tab));
+      ["queue", "niches", "style", "seo"].forEach(k => { $(`ctab-${k}`).style.display = k === tab ? "grid" : "none"; });
+    }
+
+    async function bulkAddIdeas() {
+      const lines = $("bulkIdeasInput").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      if (!lines.length || !cachedNiches) return;
+      cachedNiches.user_overrides = cachedNiches.user_overrides || {};
+      const q = cachedNiches.user_overrides.custom_ideas = cachedNiches.user_overrides.custom_ideas || [];
+      lines.forEach(t => { if (!q.includes(t)) q.push(t); });
+      $("bulkIdeasInput").value = "";
+      await maybeAutoSaveQueue();
+    }
+
+    function renderNichesControls() {
+      if (!cachedNiches?.niches) return;
+      const keys = Object.keys(cachedNiches.niches);
+      const ov = cachedNiches.user_overrides || {};
+      const enabled = new Set(ov.enabled_niches?.length ? ov.enabled_niches : keys);
+      $("enabledNichesList").innerHTML = keys.map(k => `
+        <label class="queue-item check-row" style="padding:10px 13px;">
+          <input type="checkbox" ${enabled.has(k) ? "checked" : ""} onchange="toggleNicheEnabled('${esc(k)}', this.checked)" />
+          <div style="flex:1;">
+            <div style="font-weight:640;color:var(--ink);">${esc(cachedNiches.niches[k].label || k)}</div>
+            <div class="sub" style="font-size:0.74rem;">${(cachedNiches.niches[k].starter_topics || []).length} starter stories</div>
+          </div>
+        </label>
+      `).join("");
+
+      const prevSel = $("nicheEditSelect").value;
+      $("nicheEditSelect").innerHTML = keys.map(k => `<option value="${esc(k)}">${esc(cachedNiches.niches[k].label || k)}</option>`).join("");
+      if (prevSel && keys.includes(prevSel)) $("nicheEditSelect").value = prevSel;
+      loadSelectedNicheEditor();
+    }
+
+    function toggleNicheEnabled(key, on) {
+      if (!cachedNiches) return;
+      const keys = Object.keys(cachedNiches.niches);
+      const cur = new Set(cachedNiches.user_overrides.enabled_niches?.length ? cachedNiches.user_overrides.enabled_niches : keys);
+      if (on) cur.add(key); else cur.delete(key);
+      if (!cur.size) { showToast("Keep at least 1 niche active", "warn"); renderNichesControls(); return; }
+      cachedNiches.user_overrides.enabled_niches = [...cur];
+    }
+
+    function loadSelectedNicheEditor() {
+      const k = $("nicheEditSelect").value;
+      const n = cachedNiches?.niches?.[k];
+      if (!n) return;
+      $("nEditLabel").value = n.label || "";
+      $("nEditTone").value = n.tone || "";
+      $("nEditTheme").value = n.default_theme || "city";
+      $("nEditMood").value = n.default_mood || "caper";
+      $("nEditTopics").value = (n.starter_topics || []).join("\n");
+    }
+
+    async function applyNicheEditsAndSave() {
+      const k = $("nicheEditSelect").value;
+      const n = cachedNiches?.niches?.[k];
+      if (!n) return;
+      n.label = $("nEditLabel").value.trim() || n.label;
+      n.tone = $("nEditTone").value.trim() || n.tone;
+      n.default_theme = $("nEditTheme").value;
+      n.default_mood = $("nEditMood").value;
+      n.starter_topics = $("nEditTopics").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      await saveNichesOverrides();
+    }
+
     async function saveNichesOverrides() {
       if (!cachedNiches) return;
       $("saveCustomBtn").disabled = true;
       try {
         const latest = await readRepoFileMeta("niches.json");
-        cachedNiches.user_overrides.default_resolution = $("custDefRes").value;
-        cachedNiches.user_overrides.default_privacy = $("custDefPriv").value;
+        const ov = cachedNiches.user_overrides = cachedNiches.user_overrides || {};
+        ov.default_resolution = $("custDefRes").value;
+        ov.default_privacy = $("custDefPriv").value;
+        ov.voice_override = $("custVoiceOv").value;
+        ov.voice_rate_override = $("custVoiceRateOv").value;
+        ov.theme_override = $("custThemeOv").value;
+        ov.mood_override = $("custMoodOv").value;
+        ov.story_depth = $("custStoryDepth").value;
+        ov.cast_min = Number($("custCastMin").value || 3);
+        ov.captions_enabled = $("custCaptionsOn").checked;
+        ov.schedule_slots_ist = $("custSlotsIst").value.split(",").map(s => s.trim()).filter(Boolean);
+        ov.custom_story_rules = $("custStoryRules").value.trim();
+        ov.description_footer = $("custDescFooter").value.trim();
         const bodyJson = JSON.stringify(cachedNiches, null, 2) + "\n";
         const b64 = btoa(unescape(encodeURIComponent(bodyJson)));
         const put = await ghFetch("/contents/niches.json", {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message: "Update user_overrides via Web Control Center", content: b64, sha: latest.sha })
+          body: JSON.stringify({ message: "Update full studio customization via Web Control Center", content: b64, sha: latest.sha })
         });
         cachedNichesSha = put.content.sha;
-        showToast("Queue & customization synced to GitHub!", "ok");
+        showToast("All customizations saved to GitHub!", "ok");
         await syncNiches();
-      } catch (e) { reportError("Save Queue Failed", e); }
+      } catch (e) { reportError("Save Customization Failed", e); }
       $("saveCustomBtn").disabled = false;
     }
 
