@@ -56,8 +56,8 @@ async function openScriptDirector(presetTopic = "", presetNiche = "") {
   };
 
   const ov = cachedNiches?.user_overrides || {};
-  const depth = ov.story_depth || "deep";
-  const lineGoal = depth === "cinematic" ? "15 to 17" : depth === "deep" ? "12 to 14" : "10 to 11";
+  const depth = ov.story_depth || "viral_fast";
+  const lineGoal = depth === "cinematic" ? "15 to 17" : depth === "deep" ? "12 to 14" : "9 to 11 (33-39s high-loop sweet spot)";
   const hasAnyAi = AI_PROVIDERS.some(p => getProviderKeys(p.id).length > 0);
 
   $("directorWorkshop").style.display = "grid";

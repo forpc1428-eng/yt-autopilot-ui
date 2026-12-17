@@ -115,7 +115,7 @@ async function syncNiches() {
   renderShowCards();
 
   // Director controls sync
-  setPillGroup("depthPills", ov.story_depth || "deep");
+  setPillGroup("depthPills", ov.story_depth || "viral_fast");
   setPillGroup("castPills", String(ov.cast_min || "3"));
   setPillGroup("stylePills", ov.character_style_override || "auto");
   setPillGroup("themePills", ov.theme_override || "auto");
@@ -699,7 +699,7 @@ function getActivePill(groupId, fallback) {
 async function saveNichesOverrides(silent = false) {
   if (!cachedNiches) return;
   const ov = cachedNiches.user_overrides = cachedNiches.user_overrides || {};
-  ov.story_depth = getActivePill("depthPills", "deep");
+  ov.story_depth = getActivePill("depthPills", "viral_fast");
   ov.cast_min = Number(getActivePill("castPills", "3")) || 3;
   ov.character_style_override = getActivePill("stylePills", "auto");
   ov.theme_override = getActivePill("themePills", "auto");
