@@ -42,11 +42,14 @@ function updateCountdown() {
   const now = new Date();
   const ist = new Date(now.getTime() + 330 * 60000);
   const mins = ist.getUTCHours() * 60 + ist.getUTCMinutes();
-  const targets = [12 * 60, 19 * 60];
-  const nextM = targets.find(t => t > mins);
-  const diff = nextM !== undefined ? nextM - mins : (24 * 60 - mins + targets[0]);
+  const rawSlots = cachedNiches?.user_overrides?.schedule_slots_ist || ["09:00", "13:30", "19:00"];
+  const targets = rawSlots.map(s => { const [h, m] = String(s).split(":").map(Number); return (h || 0) * 60 + (m || 0); }).sort((a, b) => a - b);
+  const nextM = targets.find(t => t > mins) ?? targets[0];
+  const diff = nextM > mins ? nextM - mins : (24 * 60 - mins + nextM);
   const hrs = Math.floor(diff / 60), rem = diff % 60;
-  const slot = (nextM === 720 || nextM === undefined) ? "12:00 PM IST" : "7:00 PM IST";
+  const hh24 = Math.floor(nextM / 60), mm = nextM % 60;
+  const ampm = hh24 >= 12 ? "PM" : "AM";
+  const slot = `${hh24 % 12 || 12}:${String(mm).padStart(2, "0")} ${ampm} IST`;
   if ($("countdownText")) $("countdownText").textContent = `${slot} · ${hrs}h ${rem}m`;
 }
 setInterval(updateCountdown, 30000);
@@ -126,8 +129,9 @@ async function syncNiches() {
   if ($("custVoiceRateOv")) $("custVoiceRateOv").value = ov.voice_rate_override || "auto";
   if ($("custCaptionsOn")) $("custCaptionsOn").checked = ov.captions_enabled !== false;
   if ($("custStoryRules")) $("custStoryRules").value = ov.custom_story_rules || "";
-  if ($("custSlotsIst")) $("custSlotsIst").value = (ov.schedule_slots_ist || ["12:00", "19:00"]).join(", ");
+  if ($("custSlotsIst")) $("custSlotsIst").value = (ov.schedule_slots_ist || ["09:00", "13:30", "19:00"]).join(", ");
   if ($("custDescFooter")) $("custDescFooter").value = ov.description_footer || "";
+  updateCountdown();
 
   renderCustomEditor();
   renderNichesControls();
@@ -149,7 +153,7 @@ async function syncWorkflowToggle() {
     const wf = await ghFetch("/actions/workflows/daily-shorts.yml");
     cachedWorkflowState = wf.state;
     const active = wf.state === "active";
-    if ($("autoStateText")) $("autoStateText").textContent = active ? "ON · 2x Daily" : "Paused";
+    if ($("autoStateText")) $("autoStateText").textContent = active ? "ON · 3x Daily" : "Paused";
     if ($("autoToggleBtn")) {
       $("autoToggleBtn").textContent = active ? "Pause" : "Resume";
       $("autoToggleBtn").className = active ? "btn sm ok" : "btn sm warn";
