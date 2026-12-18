@@ -56,8 +56,8 @@ async function openScriptDirector(presetTopic = "", presetNiche = "") {
   };
 
   const ov = cachedNiches?.user_overrides || {};
-  const depth = ov.story_depth || "viral_fast";
-  const lineGoal = depth === "cinematic" ? "15 to 17" : depth === "deep" ? "12 to 14" : "9 to 11 (33-39s high-loop sweet spot)";
+  const depth = ov.story_depth || "viral_60";
+  const lineGoal = depth === "cinematic" ? "14 to 17" : depth === "deep" ? "12 to 14" : "11 to 13 (~50-58s around 1 min, strictly >= 10 lines)";
   const hasAnyAi = AI_PROVIDERS.some(p => getProviderKeys(p.id).length > 0);
 
   $("directorWorkshop").style.display = "grid";
@@ -80,10 +80,10 @@ Verified Facts to anchor the story cleanly with exact dates/numbers/mechanisms:
 ${JSON.stringify(facts)}
 
 Rules:
-- lines: ${lineGoal} crisp spoken lines (8-16 words each). Beat 1 = shocking counterintuitive hook. Include real people, years, mechanism, and callback payoff twist.
+- lines: ${lineGoal} crisp spoken lines (8-16 words each, minimum 10 beats!). Beat 1 MUST be an unstoppable 3-second mid-crisis hook (zero filler!). Include mid-twist around Beat 6, real numbers/mechanisms, and seamless callback loop ending.
 - cast: 3 distinct characters with id, suitColor, pantsColor, hat (tophat|cap|shako|bonnet|hair|none), emblem (bolt|star|shield|crown|atom|diamond|web|none), skin hex.
-- shots: exact same count as lines, each with {id, camPreset (hero_wide|establish_high|closeup_left|closeup_right|tracking_side|dramatic_low|dialogue_two), light (day|golden|night), chapter (short uppercase label or empty), actors:[{castId,x,z,expr,walk}], props:[], fx:[{kind,text,x,y,z}]}.
-- Also return title (<=65 chars), description (2 punchy lines, zero URLs), seo_keywords (10 items), seo_hashtags (5 items starting #Shorts), theme (city|paris|lab|space|town|outback), landmark (tower|barn|rocket|museum|factory|none), musicMood (caper|march|mystery|comedy), voice (en-US-AndrewNeural).
+- shots: exact same count as lines (minimum 10!), rotating ALL camPresets ('dutch_surge','tight_face','orbit_reveal','overhead_drop','dramatic_low','closeup_left','closeup_right','dialogue_two','hero_wide','tracking_side','establish_high') — NEVER repeat consecutive angles! Include relevant props (vault|monitor|podium|gold_pile|cash_suitcase|table|crates|car|train|fence) & fx.
+- Also return title (<=54 chars, high-curiosity zero '#Shorts'), description (2 punchy lines, zero URLs), seo_keywords (14 items), seo_hashtags (5 items starting #Shorts), theme (city|paris|lab|space|town|outback), landmark (tower|barn|rocket|museum|factory|none), musicMood (caper|march|mystery|comedy), voice (en-US-AndrewNeural).
 Strict JSON only.`;
       sb = await askSavedAiJson(prompt, 0.78);
     } catch (err) {
@@ -156,7 +156,7 @@ function renderDirectorWorkshop() {
     </a>
   `).join("") || '<div class="t-sub">No Wikipedia match found — edit lines directly below.</div>';
 
-  const cams = ["hero_wide", "closeup_left", "closeup_right", "dialogue_two", "dramatic_low", "establish_high", "tracking_side"];
+  const cams = ["dutch_surge", "tight_face", "orbit_reveal", "overhead_drop", "dramatic_low", "closeup_left", "closeup_right", "dialogue_two", "hero_wide", "tracking_side", "establish_high"];
   $("directorBeats").innerHTML = (sb.lines || []).map((line, i) => {
     const sh = sb.shots?.[i] || {};
     return `
@@ -272,14 +272,62 @@ async function searchIdeasLive() {
   }
 
   if (!ideas.length && cachedNiches?.niches) {
-    for (const k of (cachedNiches.rotation_order || [])) {
-      for (const t of (cachedNiches.niches[k]?.starter_topics || [])) {
-        if (!q || t.toLowerCase().includes(q.toLowerCase())) ideas.push({ niche: k, topic: t, why: cachedNiches.niches[k].label });
-      }
-    }
+    ideas.push(...pickUnseenVaultPool(6));
   }
 
-  $("ideaResults").innerHTML = ideas.slice(0, 6).map((it, idx) => `
+  renderIdeaTrayCards(ideas.slice(0, 6));
+}
+
+const shuffleVisited = new Set();
+
+function pickUnseenVaultPool(count = 6) {
+  if (!cachedNiches?.niches) return [];
+  const used = new Set([
+    ...(cachedHistory.uploaded || []).map(u => String(u.topic || u.title || "").toLowerCase().trim()),
+    ...(cachedPendingUploads || []).map(u => String(u.topic || u.title || "").toLowerCase().trim()),
+    ...(cachedNiches?.user_overrides?.custom_ideas || []).map(e => String(typeof e === "object" ? e.topic : e).toLowerCase().trim())
+  ]);
+  const mix = new Set(getSelectedShowMix());
+  const showOf = nk => nk === "in_this_town" ? "roblox" : nk === "zack_style" ? "zack" : "animation";
+  const pool = [];
+  for (const k of Object.keys(cachedNiches.niches)) {
+    if (mix.size && !mix.has(showOf(k))) continue;
+    for (const t of (cachedNiches.niches[k]?.starter_topics || [])) {
+      const low = String(t).toLowerCase().trim();
+      if (!used.has(low) && !shuffleVisited.has(low)) pool.push({ niche: k, topic: t, why: cachedNiches.niches[k].label });
+    }
+  }
+  if (!pool.length) { shuffleVisited.clear(); return []; }
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, count);
+}
+
+function shuffleVaultTopic() {
+  const picks = pickUnseenVaultPool(1);
+  if (!picks.length) {
+    showToast("Sync studio first to shuffle the 300-topic vault", "warn");
+    return;
+  }
+  const hit = picks[0];
+  shuffleVisited.add(hit.topic.toLowerCase().trim());
+  $("quickTopicInput").value = hit.topic;
+  if ($("quickNicheSelect")) $("quickNicheSelect").value = hit.niche;
+  selectedQuickNiche = hit.niche;
+  showToast(`Shuffled [${hit.why}] — click Draft Script or Make!`, "ok");
+}
+
+function shuffleSixTopics() {
+  const picks = pickUnseenVaultPool(6);
+  if (!picks.length) { showToast("No fresh topics in selection", "warn"); return; }
+  $("ideaTray").style.display = "grid";
+  renderIdeaTrayCards(picks);
+}
+
+function renderIdeaTrayCards(list) {
+  $("ideaResults").innerHTML = list.map(it => `
     <div class="glass-soft" style="padding:14px;display:grid;gap:8px;align-content:space-between;">
       <span class="badge info">${esc(it.niche)}</span>
       <div style="font-weight:660;font-size:0.88rem;line-height:1.35;">${esc(it.topic)}</div>

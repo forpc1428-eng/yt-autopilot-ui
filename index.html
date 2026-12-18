@@ -38,6 +38,7 @@
       <symbol id="ic-cube" viewBox="0 0 24 24"><path d="M12 2l8.5 5v10L12 22l-8.5-5V7L12 2z"/><path d="M12 22V12M20.5 7L12 12 3.5 7"/></symbol>
       <symbol id="ic-film" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 9l5 3-5 3V9z"/></symbol>
       <symbol id="ic-pulse" viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></symbol>
+      <symbol id="ic-shuffle" viewBox="0 0 24 24"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></symbol>
     </defs>
   </svg>
 
@@ -173,6 +174,7 @@
           <svg class="svg-ic" style="color:var(--ink-2);"><use href="#ic-search"/></svg>
           <input id="quickTopicInput" placeholder="Type any story idea (e.g. How a melted chocolate bar invented the microwave)..." onkeydown="if(event.key==='Enter') openScriptDirector()" />
           <div style="display:flex;gap:7px;flex-wrap:wrap;">
+            <button class="btn sm" onclick="shuffleVaultTopic()" title="Shuffle random unseen topic from 300-vault"><svg class="svg-ic svg-sm"><use href="#ic-shuffle"/></svg><span>Shuffle</span></button>
             <button class="btn sm" onclick="searchIdeasLive()"><svg class="svg-ic svg-sm"><use href="#ic-spark"/></svg><span>Ideas</span></button>
             <button class="btn sm accent" onclick="openScriptDirector()"><svg class="svg-ic svg-sm"><use href="#ic-edit"/></svg><span>Draft Script</span></button>
             <button class="btn sm solid" onclick="triggerRunFromBar(false)"><svg class="svg-ic svg-sm"><use href="#ic-play"/></svg><span>Make</span></button>
@@ -231,9 +233,12 @@
 
         <!-- Searched Ideas Tray -->
         <div id="ideaTray" class="glass card-pad" style="display:none;">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <div class="t-title">Researched Story Pitches</div>
-            <button class="btn icon-round" onclick="$('ideaTray').style.display='none'"><svg class="svg-ic svg-sm"><use href="#ic-x"/></svg></button>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+            <div class="t-title">Researched &amp; Vault Story Pitches</div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <button class="btn sm" onclick="shuffleSixTopics()"><svg class="svg-ic svg-sm"><use href="#ic-shuffle"/></svg><span>Shuffle 6 From 300-Vault</span></button>
+              <button class="btn icon-round" onclick="$('ideaTray').style.display='none'"><svg class="svg-ic svg-sm"><use href="#ic-x"/></svg></button>
+            </div>
           </div>
           <div id="ideaResults" class="bento-3"></div>
         </div>
@@ -393,9 +398,9 @@
             <div>
               <div class="t-kicker" style="margin-bottom:6px;">Story Depth</div>
               <div id="depthPills" class="seg">
-                <button type="button" class="seg-btn active" data-val="viral_fast" onclick="pickPill('depthPills','viral_fast')">Viral 35s</button>
-                <button type="button" class="seg-btn" data-val="deep" onclick="pickPill('depthPills','deep')">Deep 50s</button>
-                <button type="button" class="seg-btn" data-val="cinematic" onclick="pickPill('depthPills','cinematic')">Extended 70s</button>
+                <button type="button" class="seg-btn active" data-val="viral_60" onclick="pickPill('depthPills','viral_60')">10+ Beats (~55s)</button>
+                <button type="button" class="seg-btn" data-val="deep" onclick="pickPill('depthPills','deep')">Deep (~58s)</button>
+                <button type="button" class="seg-btn" data-val="cinematic" onclick="pickPill('depthPills','cinematic')">Extended (~68s)</button>
               </div>
             </div>
             <div>
