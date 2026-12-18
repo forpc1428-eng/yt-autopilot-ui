@@ -92,25 +92,32 @@ Strict JSON only.`;
   }
 
   if (!sb || !Array.isArray(sb.lines) || sb.lines.length < 4) {
+    const factPieces = (facts[0]?.summary || "").split(". ").filter(s => s.trim().length > 15);
     const baseLines = [
-      `Wait — what happens if ${topic.toLowerCase()}?`,
-      "Inside sixty seconds, the hidden science flips everything we assume.",
-      facts[0]?.summary?.split(". ")[0] || "Most people miss the real turning point buried in the records.",
-      facts[0]?.summary?.split(". ")[1] || "One tiny measurement changed the entire outcome forever.",
-      "And once you notice this trick, you can never unsee it."
+      `Stop scrolling — what happens if ${topic.toLowerCase()}?`,
+      "Inside sixty seconds, the hidden truth flips everything upside down.",
+      factPieces[0] || "Most people assume this is impossible until you see the real evidence.",
+      factPieces[1] || "At first, everyone ignored the warning signs right in front of them.",
+      "Within moments, one tiny detail changed the entire outcome completely.",
+      factPieces[2] || "Experts rushed in trying to reverse the chain reaction before it spread.",
+      "Wait — here is the twist almost nobody noticed at the start.",
+      "The exact mechanism works like a domino chain locked inside a sealed room.",
+      "By the time anyone realized what happened, there was no way to undo it.",
+      "And once you understand this hidden rule, the entire world looks different."
     ];
+    const camsAll = ["dutch_surge", "tight_face", "orbit_reveal", "overhead_drop", "dramatic_low", "closeup_left", "closeup_right", "dialogue_two", "hero_wide", "tracking_side"];
     sb = {
-      title: topic.slice(0, 62),
-      description: `${topic}\n\nSubscribe for daily animated stories and hidden discoveries.`,
-      category_id: nicheObj.category_id || "27",
-      seo_keywords: [topic, nicheObj.label, "youtube shorts", "true story", "facts"],
-      seo_hashtags: ["#Shorts", "#Storytime", "#Facts", "#Science", "#Animation"],
+      title: topic.slice(0, 54),
+      description: `${topic}\n\nWhat would you do in this situation? Comment below!`,
+      category_id: nicheObj.category_id || "24",
+      seo_keywords: [topic, nicheObj.label, "youtube shorts", "true story", "viral facts"],
+      seo_hashtags: ["#Shorts", "#Storytime", "#Facts", "#Mystery", "#Animation"],
       characterStyle: inferredShow === "roblox" ? "roblox_r6" : "cartoon",
       theme: nicheObj.default_theme || "city",
       landmark: nicheObj.default_landmark || "tower",
       musicMood: nicheObj.default_mood || "caper",
       voice: ov.voice_override && ov.voice_override !== "auto" ? ov.voice_override : "en-US-AndrewNeural",
-      voiceRate: "+7%",
+      voiceRate: "+8%",
       lines: baseLines,
       cast: [
         { id: "lead", suitColor: "#315b8c", pantsColor: "#242936", hat: "hair", emblem: "bolt", skin: "#ffe2c2" },
@@ -119,12 +126,12 @@ Strict JSON only.`;
       ],
       shots: baseLines.map((_, idx) => ({
         id: idx + 1,
-        camPreset: ["hero_wide", "closeup_left", "dialogue_two", "dramatic_low", "establish_high"][idx % 5],
+        camPreset: camsAll[idx % camsAll.length],
         light: idx % 3 === 0 ? "night" : "day",
-        chapter: idx === 0 ? "01 THE HOOK" : idx === 2 ? "02 MECHANISM" : idx === baseLines.length - 1 ? "03 PAYOFF" : "",
+        chapter: idx === 0 ? "01 THE HOOK" : idx === 3 ? "02 THE TRAP" : idx === 6 ? "03 TWIST" : idx === 8 ? "04 PAYOFF" : "",
         actors: [{ castId: idx % 2 === 0 ? "lead" : "rival", x: 0, z: 0.5, expr: idx === 0 ? "shock" : "stern", walk: idx % 2 === 1 }],
-        props: [],
-        fx: inferredShow === "zack" ? [{ kind: "meter", text: "PRESSURE", x: 1.1, y: 2.3, z: 0.5 }] : []
+        props: [["vault", "monitor", "table", "podium", "gold_pile", "crates"][idx % 6]],
+        fx: inferredShow === "zack" ? [{ kind: "meter", text: "CRITICAL", x: 1.1, y: 2.3, z: 0.5 }] : [{ kind: "badge", text: "FACT", x: 0.9, y: 2.4, z: 0.3 }]
       }))
     };
   }
