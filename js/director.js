@@ -92,6 +92,7 @@ Strict JSON only.`;
   }
 
   if (!sb || !Array.isArray(sb.lines) || sb.lines.length < 4) {
+    const cleanTitle = topic.length <= 54 ? topic : topic.slice(0, 54).replace(/\s+\S*$/, "");
     const factPieces = (facts[0]?.summary || "").split(". ").filter(s => s.trim().length > 15);
     const baseLines = [
       `Stop scrolling — what happens if ${topic.toLowerCase()}?`,
@@ -107,7 +108,8 @@ Strict JSON only.`;
     ];
     const camsAll = ["dutch_surge", "tight_face", "orbit_reveal", "overhead_drop", "dramatic_low", "closeup_left", "closeup_right", "dialogue_two", "hero_wide", "tracking_side"];
     sb = {
-      title: topic.slice(0, 54),
+      _template_fallback: true,
+      title: cleanTitle,
       description: `${topic}\n\nWhat would you do in this situation? Comment below!`,
       category_id: nicheObj.category_id || "24",
       seo_keywords: [topic, nicheObj.label, "youtube shorts", "true story", "viral facts"],

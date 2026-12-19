@@ -42,7 +42,7 @@ function updateCountdown() {
   const now = new Date();
   const ist = new Date(now.getTime() + 330 * 60000);
   const mins = ist.getUTCHours() * 60 + ist.getUTCMinutes();
-  const rawSlots = cachedNiches?.user_overrides?.schedule_slots_ist || ["09:00", "13:30", "19:00"];
+  const rawSlots = cachedNiches?.user_overrides?.schedule_slots_ist || ["12:00", "19:00"];
   const targets = rawSlots.map(s => { const [h, m] = String(s).split(":").map(Number); return (h || 0) * 60 + (m || 0); }).sort((a, b) => a - b);
   const nextM = targets.find(t => t > mins) ?? targets[0];
   const diff = nextM > mins ? nextM - mins : (24 * 60 - mins + nextM);
@@ -129,7 +129,7 @@ async function syncNiches() {
   if ($("custVoiceRateOv")) $("custVoiceRateOv").value = ov.voice_rate_override || "auto";
   if ($("custCaptionsOn")) $("custCaptionsOn").checked = ov.captions_enabled !== false;
   if ($("custStoryRules")) $("custStoryRules").value = ov.custom_story_rules || "";
-  if ($("custSlotsIst")) $("custSlotsIst").value = (ov.schedule_slots_ist || ["09:00", "13:30", "19:00"]).join(", ");
+  if ($("custSlotsIst")) $("custSlotsIst").value = (ov.schedule_slots_ist || ["12:00", "19:00"]).join(", ");
   if ($("custDescFooter")) $("custDescFooter").value = ov.description_footer || "";
   updateCountdown();
 
@@ -153,7 +153,7 @@ async function syncWorkflowToggle() {
     const wf = await ghFetch("/actions/workflows/daily-shorts.yml");
     cachedWorkflowState = wf.state;
     const active = wf.state === "active";
-    if ($("autoStateText")) $("autoStateText").textContent = active ? "ON · 3x Daily" : "Paused";
+    if ($("autoStateText")) $("autoStateText").textContent = active ? "ON · 2x Daily" : "Paused";
     if ($("autoToggleBtn")) {
       $("autoToggleBtn").textContent = active ? "Pause" : "Resume";
       $("autoToggleBtn").className = active ? "btn sm ok" : "btn sm warn";
@@ -300,25 +300,30 @@ async function toggleAutopilot() {
 
 async function dispatchCloudRun({ niche = "", topic = "", resMode = "2k", count = "1", testMode = false, characterStyle = "", styleMix = "", customJob = "" }) {
   try {
-    await ghFetch("/actions/workflows/daily-shorts.yml/dispatches", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        ref: "main",
-        inputs: {
-          niche: niche || "",
-          topic: topic || "",
-          privacy: "scheduled",
-          resolution: resMode || "2k",
-          count: String(count || "1"),
-          test_mode: testMode ? "true" : "false",
-          character_style: characterStyle || "",
-          style_mix: styleMix || getSelectedShowMix().join(","),
-          custom_job: customJob || ""
-        }
-      })
-    });
-    showToast(customJob ? "Rendering your approved script in cloud!" : `Cloud Short build (${count}x ${resMode.toUpperCase()}) started!`, "ok");
+    const totalReq = Math.max(1, Math.min(40, parseInt(count || "1", 10) || 1));
+    const batches = totalReq <= 20 ? [totalReq] : [Math.ceil(totalReq / 2), Math.floor(totalReq / 2)];
+    for (let bi = 0; bi < batches.length; bi++) {
+      await ghFetch("/actions/workflows/daily-shorts.yml/dispatches", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ref: "main",
+          inputs: {
+            niche: bi === 0 ? (niche || "") : "",
+            topic: bi === 0 ? (topic || "") : "",
+            privacy: "scheduled",
+            resolution: resMode || "2k",
+            count: String(batches[bi]),
+            test_mode: testMode ? "true" : "false",
+            character_style: characterStyle || "",
+            style_mix: styleMix || getSelectedShowMix().join(","),
+            custom_job: bi === 0 ? (customJob || "") : ""
+          }
+        })
+      });
+      if (bi + 1 < batches.length) await new Promise(r => setTimeout(r, 1500));
+    }
+    showToast(customJob ? "Rendering your approved script in cloud!" : totalReq > 20 ? `Queued 2 back-to-back runs (${batches.join(" + ")} = ${totalReq} Shorts)!` : `Cloud Short build (${totalReq}x ${resMode.toUpperCase()}) started!`, "ok");
     setTimeout(() => syncRunsAndLogs(), 3500);
   } catch (e) { reportError("Start Failed", e); }
 }

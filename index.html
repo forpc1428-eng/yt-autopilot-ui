@@ -139,7 +139,7 @@
               </div>
               <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
                 <span id="runStateBadge" class="badge">Idle</span>
-                <button id="autoToggleBtn" class="btn sm ok" onclick="toggleAutopilot()">ON · 3x Daily</button>
+                <button id="autoToggleBtn" class="btn sm ok" onclick="toggleAutopilot()">ON · 2x Daily</button>
               </div>
             </div>
 
@@ -221,8 +221,9 @@
             <div id="quickBatchPills" class="seg">
               <button type="button" class="seg-btn active" data-val="1" onclick="setQuickBatch('1')">1x</button>
               <button type="button" class="seg-btn" data-val="2" onclick="setQuickBatch('2')">2x</button>
-              <button type="button" class="seg-btn" data-val="3" onclick="setQuickBatch('3')">3x</button>
               <button type="button" class="seg-btn" data-val="5" onclick="setQuickBatch('5')">5x</button>
+              <button type="button" class="seg-btn" data-val="15" onclick="setQuickBatch('15')">15x</button>
+              <button type="button" class="seg-btn" data-val="36" onclick="setQuickBatch('36')">Stock 36x</button>
             </div>
             <select id="quickNicheSelect" class="input" style="width:auto;padding:7px 14px;border-radius:999px;" onchange="selectedQuickNiche=this.value">
               <option value="">Show: Auto Mix</option>
@@ -325,7 +326,7 @@
           <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
             <div>
               <div class="t-kicker">Peak IST Timeline</div>
-              <div class="t-title" style="margin-top:3px;">Upcoming 7-Day Upload Slots (9:00 AM · 1:30 PM · 7:00 PM IST)</div>
+              <div class="t-title" style="margin-top:3px;">Upcoming 7-Day Upload Slots (12:00 PM &amp; 7:00 PM IST)</div>
             </div>
             <span class="t-dim">Tap any filled card to inspect, or tap an Open slot to fill it.</span>
           </div>
@@ -500,7 +501,7 @@
             <div class="t-title">Default Schedule &amp; Format</div>
             <div>
               <div class="t-kicker" style="margin-bottom:6px;">Daily Peak Slots (IST HH:MM)</div>
-              <input id="custSlotsIst" class="input" value="09:00, 13:30, 19:00" />
+              <input id="custSlotsIst" class="input" value="12:00, 19:00" />
             </div>
             <div>
               <div class="t-kicker" style="margin-bottom:6px;">Default Resolution</div>
