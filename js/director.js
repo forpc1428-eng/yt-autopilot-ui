@@ -82,7 +82,7 @@ ${JSON.stringify(facts)}
 Rules:
 - lines: ${lineGoal} crisp spoken lines (8-16 words each, minimum 10 beats!). Beat 1 MUST be an unstoppable 3-second mid-crisis hook (zero filler!). Include mid-twist around Beat 6, real numbers/mechanisms, and seamless callback loop ending.
 - cast: 3 distinct characters with id, suitColor, pantsColor, hat (tophat|cap|shako|bonnet|hair|none), emblem (bolt|star|shield|crown|atom|diamond|web|none), skin hex.
-- shots: exact same count as lines (minimum 10!), rotating ALL camPresets ('dutch_surge','tight_face','orbit_reveal','overhead_drop','dramatic_low','closeup_left','closeup_right','dialogue_two','hero_wide','tracking_side','establish_high') — NEVER repeat consecutive angles! Include relevant props (vault|monitor|podium|gold_pile|cash_suitcase|table|crates|car|train|fence) & fx.
+- shots: exact same count as lines (minimum 10!), rotating ALL camPresets ('dutch_surge','tight_face','rec_cam','cctv_cam','orbit_reveal','overhead_drop','dramatic_low','closeup_left','closeup_right','dialogue_two','hero_wide','tracking_side','establish_high') — NEVER repeat consecutive angles! Include relevant props (shop|stand|eiffel_tower|bed|bars|mirror|clock|radar|rocket|vault|monitor|podium|gold_pile|cash_suitcase|table|crates|car|train|fence) matching exact nouns in narration!
 - Also return title (<=54 chars, high-curiosity zero '#Shorts'), description (2 punchy lines, zero URLs), seo_keywords (14 items), seo_hashtags (5 items starting #Shorts), theme (city|paris|lab|space|town|outback), landmark (tower|barn|rocket|museum|factory|none), musicMood (caper|march|mystery|comedy), voice (en-US-AndrewNeural).
 Strict JSON only.`;
       sb = await askSavedAiJson(prompt, 0.78);
@@ -165,7 +165,7 @@ function renderDirectorWorkshop() {
     </a>
   `).join("") || '<div class="t-sub">No Wikipedia match found — edit lines directly below.</div>';
 
-  const cams = ["dutch_surge", "tight_face", "orbit_reveal", "overhead_drop", "dramatic_low", "closeup_left", "closeup_right", "dialogue_two", "hero_wide", "tracking_side", "establish_high"];
+  const cams = ["dutch_surge", "tight_face", "rec_cam", "cctv_cam", "orbit_reveal", "overhead_drop", "dramatic_low", "closeup_left", "closeup_right", "dialogue_two", "hero_wide", "tracking_side", "establish_high"];
   $("directorBeats").innerHTML = (sb.lines || []).map((line, i) => {
     const sh = sb.shots?.[i] || {};
     return `
